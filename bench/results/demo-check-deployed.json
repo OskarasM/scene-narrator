@@ -1,0 +1,45 @@
+{
+  "recordedAt": "2026-08-22T06:33:21.990Z",
+  "url": "https://oskarasm.github.io/scene-narrator/",
+  "browserVersion": "151.0.7922.34",
+  "pageErrors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "headings": [
+    "scene-narrator demo",
+    "Delivery yard",
+    "The north-west of the scene",
+    "The south-west of the scene",
+    "The north-east of the scene",
+    "The south-east of the scene"
+  ],
+  "canvasNodeCount": 1,
+  "canvasChildCount": 1,
+  "liveRegionCount": 2,
+  "pixels": {
+    "distinctColours": 29,
+    "size": [
+      792,
+      495
+    ]
+  },
+  "keyboard": {
+    "entered": true,
+    "firstRegion": "region-0-0",
+    "movedWithArrow": true,
+    "outlineVisible": true,
+    "itemsWhenOpen": 7,
+    "itemsWhenClosed": 0
+  },
+  "summarySamples": [
+    " vans, most of them moving. The 3D view below is a single ",
+    " the scene is a set of headings. Move between them with your heading key, then press Enter on one to hear the vans inside it.",
+    " vans, most of them moving. The 3D view below is a ",
+    "with your heading key, then press Enter on one to hear the vans inside it.",
+    "6 vans, mostly parked, ahead, far away, including Van 1",
+    "7 vans, mostly moving, ahead and to your left, some distance away",
+    "5 vans, mostly moving, ahead, far away",
+    "6 vans, mostly moving, ahead and to your right, some distance away"
+  ],
+  "axeViolations": []
+}

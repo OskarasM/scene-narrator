@@ -1,5 +1,6 @@
 {
-  "recordedAt": "2026-08-22T06:31:33.209Z",
+  "recordedAt": "2026-08-22T06:34:48.492Z",
+  "url": "http://127.0.0.1:58628/",
   "browserVersion": "151.0.7922.34",
   "pageErrors": [],
   "headings": [
@@ -14,7 +15,7 @@
   "canvasChildCount": 1,
   "liveRegionCount": 2,
   "pixels": {
-    "distinctColours": 28,
+    "distinctColours": 25,
     "size": [
       792,
       495
