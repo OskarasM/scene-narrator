@@ -2,11 +2,24 @@
 
 # scene-narrator
 
-An accessibility layer for moving 3D scenes.
+**Makes moving 3D web scenes usable with a screen reader.**
 
 [![CI](https://github.com/OskarasM/scene-narrator/actions/workflows/ci.yml/badge.svg)](https://github.com/OskarasM/scene-narrator/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/scene-narrator)](https://www.npmjs.com/package/scene-narrator)
 [![licence](https://img.shields.io/badge/licence-MIT-a4531c)](LICENSE)
+
+![A yard of moving vans, with the sentence the library is saying about them updating underneath](https://raw.githubusercontent.com/OskarasM/scene-narrator/main/.github/media/demo.gif)
+
+To a blind visitor, a 3D scene on a web page is silent: a screen reader finds a canvas and
+has nothing to say about it. scene-narrator describes the scene in plain sentences, such as
+"6 vans, mostly moving, ahead, far away", and updates them only when something worth saying
+has changed.
+
+**Use it if** you have a Three.js or React Three Fiber scene that moves, and people need to
+follow it without seeing it. **You do not need it if** your scene is a few clickable objects:
+[`@react-three/a11y`](#relationship-to-react-threea11y) is the better fit.
+
+## Why the usual fix fails
 
 A `<canvas>` contributes nothing to the browser's accessibility tree, so an interactive
 WebGL scene fails WCAG 4.1.2 outright. The usual fix, a hidden DOM node per object updated
@@ -271,5 +284,14 @@ cd demo && npx playwright install chromium firefox webkit && npm run test:browse
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules that matter: what a change to the
 accessibility tree has to prove, and why no number goes in a document without a committed
 script behind it.
+
+## Related
+
+- [three-dispose-guard](https://github.com/OskarasM/three-dispose-guard) frees graphics
+  memory in Three.js apps without breaking models and textures that are still in use.
+- [realtime-3d-room](https://github.com/OskarasM/realtime-3d-room) is a shared 3D room where
+  visitors see each other move live, with a guide to building one.
+
+## Licence
 
 MIT.
