@@ -5,7 +5,22 @@ All notable changes are documented here.
 The demo under `demo/` is not part of the published package, so its changes are
 recorded but do not move the version.
 
-## Unreleased
+## 0.1.1 - 2026-12-12
+
+No change to the library. `src/` is untouched since 0.1.0.
+
+### Changed
+
+- The package README and `homepage` point at the demo site.
+
+### Fixed
+
+- Published provenance. The 0.1.0 attestation names a commit that is not in
+  this repository. This release is built and signed against current `main`.
+
+## Demo and repository changes since 0.1.0
+
+These do not ship in the package.
 
 ### Added
 
