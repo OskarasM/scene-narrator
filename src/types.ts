@@ -82,6 +82,13 @@ export interface Digest {
   dominantRoleCount: number
   /** The most common `state()` result among members. Empty when nothing reports state. */
   dominantState: string
+  /**
+   * How much of the region `dominantState` is true of: everything, more than half, less than
+   * that, or a single object. Quantised, so that it changes only when the sentence does.
+   *
+   * @internal
+   */
+  dominantStateShare?: 'all' | 'most' | 'some' | 'one'
   /** Compass-style sector of the region centroid relative to the camera, 0 to 7. */
   bearing: number
   /** Quantised distance band from the camera. */

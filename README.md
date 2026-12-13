@@ -135,8 +135,8 @@ infers by itself is ever assertive. That is a decision only you can make.
 
 ## Author your own regions
 
-Automatic grouping is a spatial grid. It is a reasonable default and it knows nothing about
-what your scene means. If your scene has real structure, say so:
+Automatic grouping is a spatial grid, with areas named by compass direction. It is a
+reasonable default and it knows nothing about what your scene means. If your scene has real structure, say so:
 
 ```js
 createNarrator(scene, {

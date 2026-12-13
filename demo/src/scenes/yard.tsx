@@ -12,7 +12,6 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BoxGeometry, BufferAttribute, Color, InstancedMesh, Object3D } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { describe, type Descriptor } from 'scene-narrator'
 import { useDescribe, useNarrator } from 'scene-narrator/react'
 import { VAN_COUNT, YARD_EXTENT as YARD } from './meta'
 
@@ -79,24 +78,12 @@ const PARKED = new Color('#d9c6a5')
  *  are one draw call. */
 function Van({ van, carrier }: { van: VanState; carrier: Object3D }) {
   const ref = useRef<Object3D>(carrier)
-  const descriptor: Descriptor = {
+  useDescribe(ref, {
     label: van.name,
     role: 'van',
     state: () => (van.parked ? 'parked' : 'moving'),
     importance: van.id === 0 ? 'landmark' : 'normal',
-  }
-  useDescribe(ref, descriptor)
-
-  // Described and placed once more, before the first frame can be drawn.
-  //
-  // useDescribe attaches its descriptor in an ordinary effect, which can run
-  // after that frame. The narrator fixes its grid the first time it looks, so on
-  // those loads it measured a scene with nothing in it, and the yard collapsed
-  // into its four corners for as long as the page was open.
-  useLayoutEffect(() => {
-    carrier.position.set(van.x, 0, van.z)
-    describe(carrier, descriptor)
-  }, [])
+  })
   return null
 }
 
@@ -125,7 +112,15 @@ export function Yard({ running }: { running: boolean }) {
 
   // The Object3Ds the narrator reads. They are children of a group in the
   // scene, carry the descriptors, and are never rendered themselves.
-  const carriers = useMemo(() => vans.map(() => new Object3D()), [vans])
+  const carriers = useMemo(
+    () =>
+      vans.map((van) => {
+        const carrier = new Object3D()
+        carrier.position.set(van.x, 0, van.z)
+        return carrier
+      }),
+    [vans],
+  )
 
   const geometry = useMemo(makeVanGeometry, [])
 

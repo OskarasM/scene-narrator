@@ -5,8 +5,9 @@
  * to somebody who can see the yard if they can tell where the south-west is.
  * This marks it, so the words can be checked against the picture by counting.
  *
- * The grid is the library's own: boundsOf is the function the narrator calls,
- * and it is called here on the frame after a narrator first evaluates, so the
+ * The grid is the library's own: boundsOf is the function the narrator calls.
+ * It is called here on the same frames the narrator looks, until it finds the
+ * objects spread out, which is when the narrator fixes its grid too. So the
  * patch and the grouping agree to within one frame of movement.
  */
 
@@ -22,7 +23,7 @@ export function AreaHighlight({ regionId, target }: { regionId: string | null; t
   const narrator = useNarrator()
   const scene = useThree((state) => state.scene)
   const group = useRef<Group>(null)
-  const measured = useRef<{ narrator: Narrator; bounds: Bounds } | null>(null)
+  const measured = useRef<{ narrator: Narrator; evaluations: number; bounds: Bounds } | null>(null)
   const divisions = Math.ceil(Math.sqrt(target))
 
   const outline = useMemo(() => {
@@ -39,8 +40,11 @@ export function AreaHighlight({ regionId, target }: { regionId: string | null; t
     const node = group.current
     if (!node) return
 
-    if (measured.current?.narrator !== narrator) {
-      if (narrator.stats().evaluations === 0) return
+    const { evaluations } = narrator.stats()
+    if (evaluations === 0) return
+    const last = measured.current
+    const settled = last?.narrator === narrator && last.bounds.max.x > last.bounds.min.x
+    if (!settled && (last?.narrator !== narrator || last.evaluations !== evaluations)) {
       const members: Member[] = []
       scene.traverseVisible((object) => {
         const descriptor = object.userData.a11y
@@ -48,12 +52,12 @@ export function AreaHighlight({ regionId, target }: { regionId: string | null; t
         const position = object.getWorldPosition(new Vector3())
         members.push({ id: String(object.id), descriptor, position })
       })
-      measured.current = { narrator, bounds: boundsOf(members) }
+      measured.current = { narrator, evaluations, bounds: boundsOf(members) }
     }
 
     const cell = regionId?.match(/^region-(\d+)-(\d+)$/)
-    node.visible = Boolean(cell)
-    if (!cell) return
+    node.visible = Boolean(cell && measured.current)
+    if (!cell || !measured.current) return
 
     const { min, max } = measured.current.bounds
     const width = (max.x - min.x) / divisions

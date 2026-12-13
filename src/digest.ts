@@ -35,6 +35,13 @@ function mostCommon(values: string[]): { value: string; count: number } {
   return { value: best, count: bestCount }
 }
 
+function shareOf(count: number, total: number): Digest['dominantStateShare'] {
+  if (count === 0) return undefined
+  if (count === total) return 'all'
+  if (count * 2 > total) return 'most'
+  return count === 1 ? 'one' : 'some'
+}
+
 export function computeDigest(region: Region, eye: Point, forward: Point): Digest {
   const roles = mostCommon(region.members.map((m) => m.descriptor.role ?? ''))
 
@@ -65,6 +72,7 @@ export function computeDigest(region: Region, eye: Point, forward: Point): Diges
     dominantRole: roles.value,
     dominantRoleCount: roles.count,
     dominantState: states.value,
+    dominantStateShare: shareOf(states.count, region.members.length),
     bearing: bearingSector(eye, forward, c),
     distanceBand: distanceBand(distance(eye, c)),
     landmarks,
@@ -78,6 +86,7 @@ export function digestsEqual(a: Digest | undefined, b: Digest): boolean {
     a.dominantRole === b.dominantRole &&
     a.dominantRoleCount === b.dominantRoleCount &&
     a.dominantState === b.dominantState &&
+    a.dominantStateShare === b.dominantStateShare &&
     a.bearing === b.bearing &&
     a.distanceBand === b.distanceBand &&
     a.landmarks.length === b.landmarks.length &&

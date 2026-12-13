@@ -60,6 +60,58 @@ describe('partitionAuto', () => {
     }
   })
 
+  /** One member in the middle of every cell, named by the heading that cell gets. */
+  function headings(divisions: number): string[][] {
+    const size = 100 / divisions
+    return Array.from({ length: divisions }, (_, row) =>
+      Array.from({ length: divisions }, (_, column) => {
+        const at = member('x', (column + 0.5) * size, (row + 0.5) * size)
+        return partitionAuto([at], bounds, divisions * divisions)[0].heading
+      }),
+    )
+  }
+
+  it('names the four corners of a two by two grid, not "the centre"', () => {
+    expect(headings(2)).toEqual([
+      ['The north-west of the scene', 'The north-east of the scene'],
+      ['The south-west of the scene', 'The south-east of the scene'],
+    ])
+  })
+
+  it('keeps the three by three names exactly as they were', () => {
+    expect(headings(3)).toEqual([
+      ['The north-west of the scene', 'The north of the scene', 'The north-east of the scene'],
+      ['The west of the scene', 'The centre of the scene', 'The east of the scene'],
+      ['The south-west of the scene', 'The south of the scene', 'The south-east of the scene'],
+    ])
+  })
+
+  it('tells the edge of a larger grid from the part next to it', () => {
+    expect(headings(4)[0]).toEqual([
+      'The far north of the scene, far west side',
+      'The far north of the scene, west side',
+      'The far north of the scene, east side',
+      'The far north of the scene, far east side',
+    ])
+    expect(headings(5)[2]).toEqual([
+      'The centre of the scene, far west side',
+      'The centre of the scene, west side',
+      'The centre of the scene',
+      'The centre of the scene, east side',
+      'The centre of the scene, far east side',
+    ])
+    // Past five there are more rows than there are words for them.
+    expect(headings(6)[2][1]).toBe('Row 3 from the north, column 2 from the west of the scene')
+  })
+
+  it('never gives two areas the same heading, whatever the size of the grid', () => {
+    for (let divisions = 1; divisions <= 12; divisions++) {
+      const all = headings(divisions).flat()
+      expect(new Set(all).size, `${divisions} by ${divisions}`).toBe(all.length)
+      for (const heading of all) expect(heading).toMatch(/scene/)
+    }
+  })
+
   it('returns nothing for an empty scene rather than one empty region', () => {
     expect(partitionAuto([], bounds, 6)).toEqual([])
   })

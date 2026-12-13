@@ -29,7 +29,13 @@ import type {
   RegionDefinition,
   RegionSnapshot,
 } from './types.js'
-import { boundsOf, partitionAuto, partitionByDefinitions, type Bounds } from './grouping.js'
+import {
+  boundsOf,
+  hasArea,
+  partitionAuto,
+  partitionByDefinitions,
+  type Bounds,
+} from './grouping.js'
 import { AnnouncementQueue, computeDigest, digestsEqual } from './digest.js'
 import { describeMember, summariseRegion } from './phrasing.js'
 import { DomWriter } from './dom.js'
@@ -118,13 +124,18 @@ export function createNarrator(scene: Object3D, options: NarratorOptions): Narra
   let lastRegionIds = ''
   let lastEvaluatedAt = -Infinity
   /**
-   * Auto-region bounds are computed once, on the first evaluation, and then kept.
+   * Auto-region bounds are computed once, on the first evaluation that finds the described
+   * objects spread out, and then kept.
    *
    * Recomputing them every evaluation would mean the grid follows the objects, so a region
    * would silently come to mean something different as the scene moved, and a user's mental
    * map of the space would quietly stop being true. Members that leave the original bounds
    * are clamped into the nearest edge region instead. This is a real limitation for a scene
    * that expands a long way over time, and the README says so.
+   *
+   * Bounds with no area are never kept. The first evaluation can come before anything has
+   * been described, or before anything has been moved off the origin, and a grid fixed then
+   * would push every object into a corner for as long as the narrator lived.
    */
   let bounds: Bounds | null = null
 
@@ -200,7 +211,7 @@ export function createNarrator(scene: Object3D, options: NarratorOptions): Narra
     if (options.regions && options.regions !== 'auto') {
       regions = partitionByDefinitions(members, options.regions)
     } else {
-      if (!bounds) bounds = boundsOf(members)
+      if (!bounds || !hasArea(bounds)) bounds = boundsOf(members)
       regions = partitionAuto(members, bounds, autoRegions)
     }
 

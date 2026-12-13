@@ -87,16 +87,11 @@ export const PARTICLE_COUNT = 4000
 export const FIELD_EXTENT = 60
 
 /**
- * How finely the automatic grid splits a scene: the whole of it, or three rows
- * of three.
- *
- * Those two are offered because they are the two the library names correctly.
- * Its grid is square and its names are thirds of a compass, so two rows of two
- * calls the south-east corner "the centre", and four rows of four gives several
- * areas the same heading. Nine is also what the library's default of six
- * rounds up to.
+ * How finely the automatic grid splits a scene: the whole of it, its four
+ * corners, or three rows of three. Nine is what the library's default of six
+ * rounds up to. More than that is a long list to listen to.
  */
-export const AREA_CHOICES = [1, 9] as const
+export const AREA_CHOICES = [1, 4, 9] as const
 export type AreaChoice = (typeof AREA_CHOICES)[number]
 export const DEFAULT_AREAS: AreaChoice = 9
 

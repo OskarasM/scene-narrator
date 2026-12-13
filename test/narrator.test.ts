@@ -103,6 +103,94 @@ describe('createNarrator', () => {
   })
 })
 
+describe('the automatic grid', () => {
+  const regionHeadings = (mount: HTMLElement) =>
+    [...mount.querySelectorAll('h3')].map((h) => h.textContent)
+
+  /** The tree a scene gets when everything is in place before the first look. */
+  function settled(): (string | null)[] {
+    const { scene, camera, mount } = scenario(40)
+    const n = createNarrator(scene, { camera, mount, cadence: 100, now })
+    n.update()
+    const found = regionHeadings(mount)
+    n.dispose()
+    return found
+  }
+
+  it('is not fixed by a first look that found nothing described', () => {
+    const expected = settled()
+    const { scene, camera, mount, objects } = scenario(40)
+    const held = objects.map((object) => object.userData.a11y)
+    for (const object of objects) delete object.userData.a11y
+
+    narrator = createNarrator(scene, { camera, mount, cadence: 100, now })
+    narrator.update()
+    expect(regionHeadings(mount)).toEqual([])
+
+    // What useDescribe does: the descriptors arrive after the first frame.
+    objects.forEach((object, i) => (object.userData.a11y = held[i]))
+    clock += 100
+    narrator.update()
+    expect(regionHeadings(mount)).toEqual(expected)
+  })
+
+  it('is not fixed while every object is still at one point', () => {
+    const expected = settled()
+    const { scene, camera, mount, objects } = scenario(40)
+    const placed = objects.map((object) => object.position.clone())
+    for (const object of objects) object.position.set(0, 0, 0)
+
+    narrator = createNarrator(scene, { camera, mount, cadence: 100, now })
+    narrator.update()
+    expect(regionHeadings(mount)).toHaveLength(1)
+
+    objects.forEach((object, i) => object.position.copy(placed[i]))
+    clock += 100
+    narrator.update()
+    expect(regionHeadings(mount)).toEqual(expected)
+  })
+
+  it('stays where it is once it has a size, so names keep their meaning', () => {
+    const { scene, camera, mount, objects } = scenario(2)
+    objects[0].position.set(-10, 0, -10)
+    objects[1].position.set(10, 0, 10)
+    narrator = createNarrator(scene, { camera, mount, cadence: 100, now })
+    narrator.update()
+    const before = regionHeadings(mount)
+
+    // A grid that followed its objects would put this one back in the middle.
+    objects[0].position.set(-1000, 0, -1000)
+    clock += 100
+    narrator.update()
+    expect(regionHeadings(mount)).toEqual(before)
+  })
+})
+
+describe('what the summary says about state', () => {
+  it('reaches the tree, and is rewritten when "all" becomes "most"', () => {
+    const { scene, camera, mount, objects } = scenario(3)
+    const states = ['moving', 'moving', 'moving']
+    objects.forEach((object, i) =>
+      describeObject(object, { label: `Van ${i}`, role: 'van', state: () => states[i] }),
+    )
+    narrator = createNarrator(scene, { camera, mount, cadence: 100, autoRegions: 1, now })
+    const summary = () => mount.querySelector('[data-narrator-region] p')?.textContent
+
+    narrator.update()
+    expect(summary()).toMatch(/^3 vans, moving, /)
+
+    states[2] = 'parked'
+    clock += 100
+    narrator.update()
+    expect(summary()).toMatch(/^3 vans, mostly moving, /)
+
+    states[1] = 'loading'
+    clock += 100
+    narrator.update()
+    expect(summary()).toMatch(/^3 vans, 1 moving, /)
+  })
+})
+
 describe('cadence', () => {
   it('does nothing on frames inside the cadence window', () => {
     const { scene, camera, mount } = scenario(20)
