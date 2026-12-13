@@ -1,9 +1,9 @@
 /* The portable stylesheet.
  *
- * Pairs with chrome/index.tsx: the header, footer, section heading, install
- * command, code card, tab picker, buttons, tables and the accessibility floor.
- * Every value here reads from tokens.css, so this file carries no colour and no
- * measurement of its own and can be copied into a sibling site unchanged.
+ * Pairs with chrome/index.tsx: the header and its menu, the author block, the
+ * footer, install command, code card, buttons and the focus outline. Every
+ * colour and text size here reads from tokens.css, so this file is the same,
+ * byte for byte, in all three sites.
  *
  * Imported before the site's own stylesheet, so the site can override.
  */
@@ -18,6 +18,13 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* One focus treatment, everywhere, and it is never removed. Two pixels of
+   accent at four pixels of offset clears every surface on the page. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .skip-link {
@@ -35,8 +42,17 @@
   transform: translateY(0);
 }
 
+/* Header */
+
+.site-header,
+.site-footer {
+  width: var(--container);
+  margin-inline: auto;
+}
+
 .site-header {
-  min-height: 76px;
+  position: relative;
+  min-height: var(--row-head);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -49,29 +65,27 @@
   gap: 10px;
   width: fit-content;
   min-height: 44px;
+  color: var(--ink);
   font-family: var(--font-chrome);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.03em;
+  white-space: nowrap;
 }
 
 .brand-accent {
   color: var(--accent);
 }
 
+/* The same drawing as public/favicon.svg, tinted by one token, so the mark in
+   the tab and the mark in the header cannot drift. */
 .brand-mark {
   width: 26px;
   height: 26px;
   flex: 0 0 auto;
   background: var(--accent);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%224%22%3E%3Cpath%20d=%22M%2026%207%20A%2025%2025%200%200%201%2026%2057%22/%3E%3Cpath%20d=%22M%2030%2019%20A%2013%2013%200%200%201%2030%2045%22/%3E%3C/g%3E%3Ccircle%20cx=%2218%22%20cy=%2232%22%20r=%225%22%20fill=%22%23000%22/%3E%3C/svg%3E") no-repeat center / contain;
-  mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%224%22%3E%3Cpath%20d=%22M%2026%207%20A%2025%2025%200%200%201%2026%2057%22/%3E%3Cpath%20d=%22M%2030%2019%20A%2013%2013%200%200%201%2030%2045%22/%3E%3C/g%3E%3Ccircle%20cx=%2218%22%20cy=%2232%22%20r=%225%22%20fill=%22%23000%22/%3E%3C/svg%3E") no-repeat center / contain;
-}
-
-/* The span is the third shape in the CSS drawing this replaced. The mask now
-   carries all three, so it has nothing left to draw. */
-.brand-mark span {
-  display: none;
+  -webkit-mask: var(--brand-mark) no-repeat center / contain;
+  mask: var(--brand-mark) no-repeat center / contain;
 }
 
 .site-header nav {
@@ -82,20 +96,22 @@
 
 .site-header nav a,
 .header-link,
+.footer-top,
 .footer-links a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--muted);
   font-family: var(--font-chrome);
-  font-size: 12px;
+  font-size: var(--step--1);
   transition: color var(--t) var(--ease);
 }
 
 .site-header nav a:hover,
 .header-link:hover,
+.footer-top:hover,
 .footer-links a:hover {
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .header-link {
@@ -103,10 +119,91 @@
   gap: 8px;
   color: var(--ink);
 }
-.eyebrow,
+
+.menu-button {
+  display: none;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-chrome);
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  border-color: var(--muted);
+}
+
+.menu-button[aria-expanded='true'] {
+  color: var(--ground);
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+/* The section links move behind a button where they no longer fit on one line.
+   The open list lies over the page, so nothing under it moves. */
+@media (max-width: 900px) {
+  .site-header {
+    min-height: 60px;
+    grid-template-columns: 1fr auto auto;
+    column-gap: var(--gutter);
+  }
+
+  .menu-button {
+    display: inline-flex;
+  }
+
+  .site-header nav {
+    display: none;
+  }
+
+  .site-header nav.is-open {
+    position: absolute;
+    z-index: var(--z-modal);
+    top: 100%;
+    inset-inline: 0;
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .site-header nav a {
+    min-height: 48px;
+    padding: 0 var(--pad-panel);
+    color: var(--ink);
+  }
+
+  .site-header nav a + a {
+    border-top: 1px solid var(--line);
+  }
+
+  .site-header nav a:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+/* Room for the longest of the three names beside both controls. */
+@media (max-width: 380px) {
+  .header-link svg {
+    display: none;
+  }
+}
+
+/* The author block has this link too. */
+@media (max-width: 350px) {
+  .header-link {
+    display: none;
+  }
+}
+
 .section-number {
   font-family: var(--font-chrome);
-  font-size: 11px;
+  font-size: var(--step--1);
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.13em;
@@ -114,49 +211,7 @@
   color: var(--muted);
 }
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.eyebrow span {
-  padding: 5px 8px;
-  color: var(--accent-ink);
-  background: var(--accent);
-}
-
-.install-command {
-  min-width: 0;
-  min-height: 48px;
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--line);
-  background: var(--panel);
-}
-
-.copy-button {
-  min-width: 72px;
-  min-height: 46px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 12px;
-  color: var(--ink);
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: var(--panel-raised);
-  font-family: var(--font-chrome);
-  font-size: 11px;
-  cursor: pointer;
-  transition: color var(--t) var(--ease), background-color var(--t) var(--ease);
-}
-
-.copy-button:hover {
-  color: var(--accent);
-  background: #182230;
-}
+/* Buttons */
 
 .button {
   min-height: 48px;
@@ -168,7 +223,7 @@
   border: 1px solid transparent;
   border-radius: 0;
   font-family: var(--font-chrome);
-  font-size: 12px;
+  font-size: var(--step--1);
   font-weight: 700;
   cursor: pointer;
   transition: background-color var(--t) var(--ease), color var(--t) var(--ease), border-color var(--t) var(--ease), transform var(--t) var(--ease);
@@ -183,86 +238,170 @@
   opacity: 0.72;
 }
 
-/* The one round thing and the one box-shadow on any of these three sites, and
-   both are readings of the same object: a status LED. The shadow has zero blur
-   and zero offset, so it is a ring rather than a shadow and fakes no depth,
-   which is what the no-shadow rule is actually about. */
-.live-dot {
-  width: 7px;
-  height: 7px;
+@media (prefers-reduced-motion: reduce) {
+  .button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Commands and code */
+
+.install-command {
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.install-command code {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--pad-panel);
+  overflow-x: auto;
+  font-family: var(--font-chrome);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.copy-button {
+  min-width: 72px;
+  min-height: 46px;
   flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-wash);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  color: var(--ink);
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel-raised);
+  font-family: var(--font-chrome);
+  font-size: var(--step--1);
+  cursor: pointer;
+  transition: color var(--t) var(--ease), background-color var(--t) var(--ease);
 }
 
-.section-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
-  gap: 70px;
-  align-items: end;
-  margin-bottom: 50px;
-}
-.section-heading > p {
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.65;
+.copy-button:hover {
+  color: var(--accent);
+  background: var(--ground);
 }
 
-.error-message {
-  margin: 0;
-  padding: 14px 22px;
-  color: #ffcdb9;
-  background: rgba(255, 122, 69, 0.12);
+.quickstart-code {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
 
 .code-header {
-  min-height: 56px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 22px;
+  gap: var(--gutter);
+  padding: 0 var(--pad-panel);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-family: var(--font-chrome);
-  font-size: 10px;
+  font-size: var(--step--1);
+}
+
+/* A file path has no spaces to break at. */
+.code-header span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .code-status {
   color: var(--accent);
 }
 
+.quickstart-code pre {
+  margin: 0;
+  padding: var(--pad-panel);
+  overflow-x: auto;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-chrome);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.quickstart-code pre code {
+  font-size: inherit;
+}
+
+/* Author. The links are the same on every site. Colour and position are each
+   site's own. */
+
+.author-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Footer */
+
 .site-footer {
-  min-height: 150px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 30px;
+  gap: 24px;
+  padding-block: 32px 40px;
+  border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--step--1);
+  line-height: 1.5;
 }
 
 .site-footer p {
   margin: 0;
 }
 
-.footer-links {
-  justify-self: end;
-  display: flex;
+.footer-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: var(--gutter);
+  gap: 0 30px;
 }
 
-/* The sibling sites sit before a hairline, back-to-top after it, because one
-   pair leaves this site and the other does not. */
-.footer-links a:last-child {
-  padding-left: var(--gutter);
-  border-left: 1px solid var(--line);
+.footer-top {
+  justify-self: end;
+}
+
+.footer-links ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gutter) 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links a {
+  color: var(--ink);
 }
 
 @media (max-width: 768px) {
-  .footer-links {
-    justify-self: start;
-    flex-wrap: wrap;
+  .footer-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .footer-row p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .footer-links ul {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

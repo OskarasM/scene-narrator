@@ -30,11 +30,16 @@ Deployed from this repository and not part of the package.
 - "Hear it" reads the live sentences with the browser's own voice.
 - A comparison of what a visitor can find out with and without the library, who it
   helps, a control that hides the scene, and a block saying who built it.
+- A Menu button for the section links on tablets and phones.
+- One sentence in the footer about each of the two sibling projects.
 - `scripts/render-og.mjs` draws the share image from the running demo.
 
 ### Changed
 
-- The scene, the sentence it is writing and the controls share the first screen.
+- The scene, the sentence it is writing and the controls share the first screen, in
+  one frame.
+- The header, footer, author block, buttons and code blocks are the same as on the
+  sibling sites.
 - Controls are named in everyday words, with the technical term beside them.
 - Each section opens with its takeaway and folds the detail away.
 

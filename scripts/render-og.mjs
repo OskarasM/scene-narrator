@@ -35,19 +35,19 @@ await card.setContent(`<style>
   @font-face { font-family: Body; src: url(data:font/woff2;base64,${font('atkinson-next-var.woff2')}); font-weight: 200 800 }
   @font-face { font-family: Mono; src: url(data:font/woff2;base64,${font('commit-mono-600.woff2')}) }
   * { box-sizing: border-box; margin: 0 }
-  body { width: 1200px; height: 630px; padding: 44px 56px; background: #faf8f4; color: #14120e; font-family: Body }
-  header { display: flex; align-items: center; gap: 12px; font: 24px Mono }
-  header svg { width: 38px; height: 38px }
-  header b { font-weight: inherit; color: #a4531c; margin-left: -12px }
-  header span { margin-left: auto; font: 22px Body; color: #5f5a4f }
-  h1 { margin: 22px 0 26px; font: 700 53px/1.1 Display; letter-spacing: -0.014em; white-space: nowrap }
-  main { display: grid; grid-template-columns: 1.35fr 1fr; height: 382px; border: 1px solid #ddd6c8 }
+  body { width: 1200px; height: 630px; padding: 48px 64px; background: #faf8f4; color: #14120e; font-family: Body }
+  header { display: flex; align-items: center; gap: 14px; height: 40px; font: 26px Mono; letter-spacing: -0.03em }
+  header svg { width: 40px; height: 40px }
+  header b { font-weight: inherit; color: #a4531c }
+  header small { margin-left: auto; font: 24px Body; letter-spacing: 0; color: #5f5a4f }
+  h1 { margin: 22px 0 26px; font: 700 52px/1.1 Display; letter-spacing: -0.014em; white-space: nowrap }
+  main { display: grid; grid-template-columns: 1.35fr 1fr; height: 388px; border: 1px solid #ddd6c8 }
   .scene { background: url(data:image/png;base64,${scene}) center / cover }
   .words { padding: 26px 28px; border-left: 1px solid #ddd6c8 }
   .words p { font: 700 22px/1.35 Body }
   .words q { quotes: none; display: block; margin-top: 8px; font: 400 39px/1.2 Display; letter-spacing: -0.014em; color: #a4531c }
 </style>
-<header>${mark}scene<b>narrator</b><span>Built by Oskaras Margevicius</span></header>
+<header>${mark}<span>scene<b>narrator</b></span><small>Built by Oskaras Margevicius</small></header>
 <h1>A screen reader can hear this scene move</h1>
 <main><div class="scene"></div><div class="words"><p></p><q></q></div></main>`)
 await card.locator('.words p').evaluate((node, text) => (node.textContent = text), heading)

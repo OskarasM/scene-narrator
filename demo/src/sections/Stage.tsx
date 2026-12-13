@@ -31,8 +31,8 @@ export function Stage() {
         <div className="line-body">
           <h1 id="scene-title">A screen reader can hear this scene move</h1>
           <p className="lede">
-            A free code library that turns a moving 3D scene into plain sentences, for the software
-            that reads screens aloud to blind visitors.
+            A free library that turns a moving 3D scene into plain sentences, for the software that
+            reads screens aloud to blind visitors.
           </p>
 
           <div className="stage-grid">
@@ -140,15 +140,17 @@ function Listen() {
 
   return (
     <div className="listen" ref={panel}>
-      <p className="listen-label">
-        {hearing
-          ? 'Reading aloud'
-          : WEBGL_AVAILABLE
-            ? 'What it is saying now'
-            : 'Recorded from the delivery yard'}
-      </p>
-      <p className="listen-area">{shown?.heading ?? 'Starting up'}</p>
-      <p className="spoken-line">{shown?.text ?? 'The first sentence arrives in a moment.'}</p>
+      <div className="listen-words">
+        <p className="listen-label">
+          {hearing
+            ? 'Reading aloud'
+            : WEBGL_AVAILABLE
+              ? 'What it is saying now'
+              : 'Recorded from the delivery yard'}
+        </p>
+        <p className="listen-area">{shown?.heading ?? 'Starting up'}</p>
+        <p className="spoken-line">{shown?.text ?? 'The first sentence arrives in a moment.'}</p>
+      </div>
 
       <div className="listen-foot">
         {SPEECH_SUPPORTED ? (
