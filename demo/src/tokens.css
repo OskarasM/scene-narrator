@@ -42,8 +42,9 @@
   --font-body: "Atkinson Next", "Atkinson Next Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Literata", "Literata Fallback", Georgia, "Times New Roman", serif;
 
-  --step--1: 11px;
-  --step-0: 13px;
+  /* The smallest text on the page, then supporting sentences. */
+  --step--1: 13px;
+  --step-0: 15px;
   --step-1: clamp(17px, 1.7vw, 21px);
   --step-2: clamp(21px, 2.2vw, 27px);
   --step-3: clamp(26px, 3.2vw, 38px);
@@ -64,7 +65,7 @@
      number: numbers get --gutter, sentences get --gap-prose. */
   --gutter: 12px;
   --gap-prose: clamp(40px, 5vw, 100px);
-  --pad-section: clamp(76px, 9vw, 132px);
+  --pad-section: clamp(44px, 4.8vw, 68px);
   --pad-panel: 16px;
   --container: min(1180px, 100% - 48px);
 
@@ -83,6 +84,9 @@
   /* Texture. One, at 2%, panel interiors only, never on prose. */
   --texture: rgba(20, 18, 14, 0.02);
 
+  /* The mark in the header: the same drawing as public/favicon.svg. */
+  --brand-mark: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%224%22%3E%3Cpath%20d=%22M%2026%207%20A%2025%2025%200%200%201%2026%2057%22/%3E%3Cpath%20d=%22M%2030%2019%20A%2013%2013%200%200%201%2030%2045%22/%3E%3C/g%3E%3Ccircle%20cx=%2218%22%20cy=%2232%22%20r=%225%22%20fill=%22%23000%22/%3E%3C/svg%3E");
+
   --z-canvas: 0;
   --z-panel: 10;
   --z-sticky: 20;
@@ -95,16 +99,21 @@
 
   /* Transcript only. dispose-guard's device is an instrument grid and the
      room's is a horizontal time axis; this site's is a vertical transcript
-     rail, so it needs the two measurements that rail is drawn from. Named here
+     rail, so it needs the measurement that rail is drawn from. Named here
      so no section invents its own. */
   --rail: 92px; /* the fixed timestamp column, left of every section */
-  --margin-note: 250px; /* the annotation margin, right of the reading column */
 
   font-family: var(--font-body);
   color: var(--ink);
   background: var(--ground);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --container: min(1180px, 100% - 32px);
+  }
 }
 
 /* Scene motion is content, so it is exempt from the 180ms rule but not from

@@ -4,6 +4,7 @@
 
 export const REPO_URL = 'https://github.com/OskarasM/scene-narrator'
 export const SOURCE = (path: string) => `${REPO_URL}/blob/main/${path}`
+export const NPM_URL = 'https://www.npmjs.com/package/scene-narrator'
 export const INSTALL_COMMAND = 'npm i scene-narrator'
 
 export const BRAND = ['scene', 'narrator'] as const
@@ -17,9 +18,18 @@ export const NAV = [
   { href: '#author', label: 'Author' },
 ] as const
 
-export const SIBLING_SITES = [
-  { href: 'https://three-dispose-guard.vercel.app', label: 'three-dispose-guard' },
-  { href: 'https://realtime-3d-room.vercel.app', label: 'realtime-3d-room' },
+/** The other two projects, each with what it does in one sentence. */
+export const RELATED = [
+  {
+    href: 'https://three-dispose-guard.vercel.app',
+    label: 'three-dispose-guard',
+    about: 'Frees graphics memory without deleting models still in use.',
+  },
+  {
+    href: 'https://realtime-3d-room.vercel.app',
+    label: 'realtime-3d-room',
+    about: 'A 3D room where visitors see each other move live.',
+  },
 ] as const
 
 export const AUTHOR = {

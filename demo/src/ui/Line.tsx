@@ -10,9 +10,7 @@ import type { ReactNode } from 'react'
  * because a timestamp is the currency this library is measured in.
  *
  * The stamp sits in a fixed left column that runs the whole page, so the rail
- * is continuous between sections rather than restarting at each one. That is
- * why this does not use SectionHeading from chrome/index.tsx. It reuses that
- * stylesheet's class names, so the two files stay in step.
+ * is continuous between sections rather than restarting at each one.
  */
 export function Line({
   id,

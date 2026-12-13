@@ -262,6 +262,23 @@ for (const [width, height, last] of [
   })
 }
 
+test('the picture and its words sit in one frame and end on the same line', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/')
+  await needsScene(page)
+  await page.evaluate(() => document.fonts.ready)
+
+  const at = await page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+    return {
+      rows: box('.scene-actions').top - box('.listen-foot').top,
+      ends: box('.scene-actions').bottom - box('.listen-foot').bottom,
+      buttons: box('.control-buttons').top - (document.querySelector('.hear') ? box('.hear').top : box('.control-buttons').top),
+    }
+  })
+  for (const [edge, gap] of Object.entries(at)) expect(Math.abs(gap), edge).toBeLessThanOrEqual(1)
+})
+
 /** The three scenes are the argument. A picker that silently keeps showing the
  *  first one would leave two thirds of it unmade. */
 test('the scene picker offers three scenes and switching changes the narrator', async ({
@@ -584,7 +601,8 @@ test('the page ends by saying who built it and how to reach them', async ({ page
     'href',
     'https://github.com/OskarasM',
   )
-  await expect(author.getByRole('link', { name: /read the full guide/i })).toHaveAttribute(
+  // The full write-up is linked from the section for developers.
+  await expect(page.locator('#use').getByRole('link', { name: 'GUIDE.md' })).toHaveAttribute(
     'href',
     /GUIDE\.md/,
   )
@@ -602,6 +620,99 @@ test('the footer links to both sibling projects', async ({ page }) => {
     'href',
     /realtime-3d-room/,
   )
+})
+
+/** The three tests below are the same in all three repositories, like the parts
+ *  they cover. */
+test('a narrow screen keeps the section links behind a Menu button', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Menu' })
+  const menu = page.locator('#site-menu')
+  const first = menu.getByRole('link').first()
+  const top = () => page.locator('h1').evaluate((node) => node.getBoundingClientRect().top)
+
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(menu).toBeHidden()
+
+  // It opens over the page, so nothing underneath moves.
+  const before = await top()
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await expect(first).toBeVisible()
+  expect(await top()).toBe(before)
+  expect((await first.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+
+  // Nothing on the page is drawn over it.
+  const covered = await menu.evaluate((nav) =>
+    [...nav.querySelectorAll('a')].filter((link) => {
+      const box = link.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      return hit !== link
+    }).length,
+  )
+  expect(covered).toBe(0)
+
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(button).toBeFocused()
+
+  // A press elsewhere, and the keyboard moving on, both close it.
+  await button.click()
+  await expect(menu).toBeVisible()
+  await page.mouse.click(5, 800)
+  await expect(menu).toBeHidden()
+  await button.click()
+  await page.locator('.header-link').focus()
+  await expect(menu).toBeVisible()
+  await page.locator('.skip-link').focus()
+  await expect(menu).toBeHidden()
+
+  // Choosing a section goes there.
+  await button.click()
+  const target = await first.getAttribute('href')
+  await first.click()
+  await expect(menu).toBeHidden()
+  await expect(page.locator(target!)).toBeInViewport()
+
+  // And on a wide screen the links are simply there.
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await expect(button).toBeHidden()
+  await expect(first).toBeVisible()
+})
+
+test('the author block has the same links, and the footer says what the other projects do', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const links = page.locator('#author .author-links a')
+  expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')))).toEqual([
+    'https://www.linkedin.com/in/oskaras-margevicius/',
+    'https://github.com/OskarasM',
+    'https://github.com/OskarasM/scene-narrator',
+    'https://www.npmjs.com/package/scene-narrator',
+  ])
+
+  const related = page.getByRole('navigation', { name: 'Related projects' }).getByRole('listitem')
+  await expect(related).toHaveText([
+    'three-dispose-guardFrees graphics memory without deleting models still in use.',
+    'realtime-3d-roomA 3D room where visitors see each other move live.',
+  ])
+})
+
+test('a code block can be reached and scrolled from the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+  const code = page.locator('.quickstart-code pre').first()
+  await expect(code).toHaveAttribute('tabindex', '0')
+  await expect(code).toHaveAttribute('aria-label', /scrollable$/)
+  await code.focus()
+  await expect(code).toBeFocused()
+  await expect(code).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => code.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
 })
 
 /**

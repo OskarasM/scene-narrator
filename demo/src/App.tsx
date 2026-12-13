@@ -1,13 +1,12 @@
-import { SiteFooter, SiteHeader } from './chrome'
+import { AuthorBlock, SiteFooter, SiteHeader } from './chrome'
 import { LiveProvider } from './live'
-import { Author } from './ui/Cta'
 import { Stage } from './sections/Stage'
 import { Silence } from './sections/Silence'
 import { Cost } from './sections/Cost'
 import { Nvda } from './sections/Nvda'
 import { Use } from './sections/Use'
 import { Limits } from './sections/Limits'
-import { BRAND, NAV, REPO_URL, SIBLING_SITES } from './site'
+import { AUTHOR, BRAND, NAV, NPM_URL, RELATED, REPO_URL } from './site'
 
 /**
  * The page, in the order somebody meets it.
@@ -29,13 +28,18 @@ export default function App() {
         <Nvda />
         <Use />
         <Limits />
-        <Author />
+        <AuthorBlock
+          author={AUTHOR}
+          project="I measured the problem first, wrote this library, then tested it with NVDA, a real screen reader."
+          sourceUrl={REPO_URL}
+          npmUrl={NPM_URL}
+        />
       </main>
 
       <SiteFooter
         name={BRAND}
         blurb="Plain sentences for moving 3D scenes. MIT licensed."
-        links={SIBLING_SITES}
+        related={RELATED}
       />
     </LiveProvider>
   )
