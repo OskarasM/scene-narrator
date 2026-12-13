@@ -68,9 +68,8 @@ function Viewport() {
       <div className="viewport viewport-refused">
         <h2>This browser cannot draw the 3D scene</h2>
         <p>
-          WebGL, the part of a browser that draws 3D, is switched off or missing here. The
-          sentences beside this were recorded from the same scene, and the rest of the page does
-          not need it.
+          WebGL, the part of a browser that draws 3D, is switched off or missing here. These
+          sentences were recorded from the same scene, and the rest of the page does not need it.
         </p>
       </div>
     )

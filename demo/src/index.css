@@ -1271,6 +1271,21 @@ figcaption + pre {
     aspect-ratio: 2.2;
   }
 
+  /* No taller than the scene would be, or the sentence goes under the fold. */
+  .viewport-refused {
+    gap: 6px;
+    padding: 14px var(--pad-panel);
+  }
+
+  .viewport-refused h2 {
+    font-size: 18px;
+  }
+
+  .viewport-refused p {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
   .listen-words {
     padding-top: 10px;
   }
