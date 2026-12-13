@@ -20,7 +20,7 @@
  *    objects, and the sentence still says something true.
  */
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Group, InstancedMesh, Object3D } from 'three'
 import { describe, undescribe } from 'scene-narrator'
@@ -51,13 +51,28 @@ export function Particles({ running }: { running: boolean }) {
   const group = useRef<Group>(null)
   const dummy = useMemo(() => new Object3D(), [])
   const motes = useMemo(makeMotes, [])
-  const carriers = useMemo(() => motes.map(() => new Object3D()), [motes])
+  const carriers = useMemo(
+    () =>
+      motes.map((mote) => {
+        const carrier = new Object3D()
+        carrier.position.set(
+          Math.cos(mote.angle) * mote.radius,
+          mote.height,
+          Math.sin(mote.angle) * mote.radius,
+        )
+        return carrier
+      }),
+    [motes],
+  )
 
   // Attach the carriers to the scene graph once, describe them once, and take
   // them out again on unmount. Leaving described objects behind would leave
   // the narrator describing a scene that is no longer on screen, which is a
   // worse failure than describing nothing.
-  useEffect(() => {
+  //
+  // A layout effect, and placed above as they are made, so the narrator's first
+  // look finds the whole field. See the note in yard.tsx.
+  useLayoutEffect(() => {
     const parent = group.current
     if (!parent) return
     carriers.forEach((carrier, i) => {

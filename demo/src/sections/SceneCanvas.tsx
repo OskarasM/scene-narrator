@@ -19,6 +19,7 @@ import { SceneNarrator, useNarrator } from 'scene-narrator/react'
 import type { Narrator } from 'scene-narrator'
 import { useLive } from '../live'
 import { BODIES } from '../scenes'
+import { AreaHighlight } from '../scenes/area-highlight'
 import { sceneById } from '../scenes/meta'
 
 /**
@@ -37,7 +38,7 @@ function Expose({ onReady }: { onReady: (narrator: Narrator, canvas: HTMLCanvasE
 }
 
 export default function SceneCanvas() {
-  const { sceneId, cadence, regionTarget, running, attach, setFocused } = useLive()
+  const { sceneId, cadence, regionTarget, running, attach, setFocused, attention } = useLive()
   const scene = sceneById(sceneId)
   const Body = BODIES[sceneId]
 
@@ -50,6 +51,7 @@ export default function SceneCanvas() {
     <Canvas
       key={sceneId}
       camera={{ position: scene.camera.position, fov: scene.camera.fov }}
+      onCreated={({ camera }) => camera.lookAt(...scene.camera.target)}
       // preserveDrawingBuffer makes the rendered frame readable after it has
       // been presented, which is what lets bench/demo-check.mjs assert that the
       // scene is not blank. Without it the buffer is cleared on present and any
@@ -68,7 +70,7 @@ export default function SceneCanvas() {
         headingLevel={2}
         cadence={cadence}
         regions={scene.narrator.regions}
-        autoRegions={scene.narrator.autoRegions ?? regionTarget}
+        autoRegions={regionTarget}
         units={scene.narrator.units}
         mount="canvas"
         onFocusRegion={setFocused}
@@ -81,6 +83,9 @@ export default function SceneCanvas() {
             cadence measured in hundreds of milliseconds is not a difference
             anybody can perceive. */}
         <Body running={running} />
+        {scene.regionSource === 'auto' ? (
+          <AreaHighlight regionId={attention?.regionId ?? null} target={regionTarget} />
+        ) : null}
         <Expose onReady={onReady} />
       </SceneNarrator>
     </Canvas>

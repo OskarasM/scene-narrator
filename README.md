@@ -51,9 +51,10 @@ Three scenes, because one scene only makes one argument.
 | Product configurator | 6 | author-defined | The case an audit turns up, where speed is not the problem and telling the user what they selected is. |
 | Particle field | 4,000 | automatic | Eight times the object count at which the spike measured a per-object mirror crossing the frame budget. |
 
-Cadence, target region count and the scene are live controls passing the same arguments an
-application passes to `createNarrator`. The cost readouts are counted off the running
-narrator once a second, and the sixty-second series downloads as JSON or CSV.
+The scene, how often it is checked (`cadence`) and how it is split (`autoRegions`) are live
+controls passing the same arguments an application passes to `createNarrator`. "Hear it"
+reads the sentences with the browser's own voice, which is a demonstration and not a screen
+reader. The live counters are read off the running narrator once a second.
 
 ---
 

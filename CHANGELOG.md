@@ -5,6 +5,36 @@ All notable changes are documented here.
 The demo under `demo/` is not part of the published package, so its changes are
 recorded but do not move the version.
 
+## Unreleased
+
+No change to the library. The demo site only.
+
+### Added
+
+- "Hear it" reads the live sentences with the browser's own voice.
+- A comparison of what a visitor can find out with and without the library, who it
+  helps, a control that hides the scene, and a block saying who built it.
+- `scripts/render-og.mjs` draws the share image from the running demo.
+
+### Changed
+
+- The scene, the sentence it is writing and the controls share the first screen.
+- Controls are named in everyday words, with the technical term beside them.
+- Each section opens with its takeaway and folds the detail away.
+
+### Fixed
+
+- The frame time table headed "This library" showed arm D of the benchmark, a
+  different experiment. It now shows arm E, and a test checks it against the file.
+- The NVDA version was given as 2024.4. The recording used 2026.1.1.
+- The yard came out as four areas on some loads and nine on others, because the
+  narrator could look before any van had been described.
+- The region control did nothing in the particle scene.
+
+### Removed
+
+- The sixty-second chart and its JSON and CSV downloads.
+
 ## 0.1.2 - 2026-12-12
 
 No change to the library. `src/` is untouched since 0.1.0.

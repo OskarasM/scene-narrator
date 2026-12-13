@@ -1,21 +1,21 @@
+import { Fold } from '../ui/Fold'
 import { Line } from '../ui/Line'
 import { CodeCard, InstallCommand } from '../chrome'
-import { INSTALL_COMMAND, REPO_URL, SOURCE } from '../site'
+import { INSTALL_COMMAND, SOURCE } from '../site'
 
 /**
- * 00:33. Three lines to describe a scene.
+ * 00:26. Adding it to a scene.
  *
- * The integration, both ways round. The React binding is what most people will
- * reach for and the plain call is what it is built on, so both are here: a
- * library whose only documented entry point is a React component is a React
- * component, not a library.
+ * The React binding is what most people reach for, so it is the one shown. The
+ * plain call is what it is built on, and is one click away.
  */
 
-const R3F = `import { Canvas } from '@react-three/fiber'
+const R3F = `import { useRef } from 'react'
+import { Canvas } from '@react-three/fiber'
 import { SceneNarrator, useDescribe } from 'scene-narrator/react'
 
 function Van({ van }) {
-  const ref = useRef()
+  const ref = useRef(null)
   useDescribe(ref, {
     label: van.name,
     role: 'van',
@@ -57,25 +57,9 @@ export function Use() {
   return (
     <Line
       id="use"
-      stamp="00:33"
-      title="Three lines to describe a scene"
-      lede={
-        <>
-          Say what a thing is, mount the narrator, call update in the loop you already have.
-          There is no build step, no configuration file and no runtime dependency: it is
-          about a thousand lines of TypeScript with <code>three</code> as its only peer.
-        </>
-      }
-      aside={
-        <>
-          <p className="eyebrow">Where descriptors live</p>
-          <p>
-            On <code>object.userData.a11y</code>, which means a scene authored in Blender and
-            exported as glTF can carry its descriptions in <code>extras</code> and arrive
-            already described, with no code at the object at all.
-          </p>
-        </>
-      }
+      stamp="00:26"
+      title="Add it to your own scene"
+      lede="For developers using Three.js or React Three Fiber. Say what each object is, mount the narrator, and it writes the sentences. It is MIT licensed and adds no runtime dependencies."
     >
       <InstallCommand command={INSTALL_COMMAND} />
 
@@ -83,33 +67,21 @@ export function Use() {
         <CodeCard filename="App.tsx" status="React Three Fiber">
           {R3F}
         </CodeCard>
+      </div>
+
+      <Fold summary="The same thing in plain Three.js">
         <CodeCard filename="main.ts" status="Plain Three.js">
           {PLAIN}
         </CodeCard>
-      </div>
-
-      <div className="prose">
-        <p>
-          <code>state()</code> is called at the narrator cadence, never once per frame, so it
-          may be as expensive as a property read and no more. <code>detail()</code> is called
-          only when its area has focus, which is where the expensive string building belongs.
-          Both of those are the whole performance contract, and neither is enforced: a
-          <code>state()</code> that walks the scene graph will be slow, and the library will
-          not stop you.
-        </p>
-        <p>
-          Scenes with real semantic structure should name their own regions and get{' '}
-          <q>Loading bay</q> instead of <q>The north-west of the scene</q>. The compass
-          headings are what automatic grouping can honestly produce for a scene nobody has
-          described. The configurator above uses the named form; the other two use the grid.
-        </p>
-      </div>
+      </Fold>
 
       <p className="source-line">
-        API design and the alternatives that were rejected:{' '}
-        <a href={SOURCE('API.md')}>API.md</a>. The full write-up, including why the tree
-        mounts inside the canvas: <a href={SOURCE('GUIDE.md')}>GUIDE.md</a>. Everything else:{' '}
-        <a href={REPO_URL}>the repository</a>.
+        Name your own areas where you can: "Loading bay" tells a listener more than "The north-west
+        of the scene". Options and the reasons behind them are in{' '}
+        <a href={SOURCE('API.md')}>API.md</a>, and the full write-up is in{' '}
+        <a href={SOURCE('GUIDE.md')}>GUIDE.md</a>. If your scene is a few clickable objects,{' '}
+        <a href={SOURCE('README.md#relationship-to-react-threea11y')}>@react-three/a11y</a> is the
+        better fit.
       </p>
     </Line>
   )
