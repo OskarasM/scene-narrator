@@ -238,11 +238,15 @@ test('no text on the page is smaller than 13px', async ({ page }) => {
 
 /** The scene, its sentence and the way to hear it have to be seen together, or
  *  nobody connects one with the other. Checked at a small laptop and a phone. */
-for (const [width, height] of [
-  [1366, 768],
-  [390, 844],
+for (const [width, height, last] of [
+  [1366, 768, '.listen-foot'],
+  [390, 844, '.listen-foot'],
+  // The same two with the browser's own bars taken off.
+  [1366, 650, '.listen-foot'],
+  // The button, or the note in its place where the browser has no voice.
+  [390, 664, '.listen-foot > :first-child'],
 ] as const) {
-  test(`the scene, its sentence and Hear it share the first screen at ${width}px`, async ({
+  test(`the scene, its sentence and Hear it share the first screen at ${width} by ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height })
@@ -250,7 +254,7 @@ for (const [width, height] of [
     await page.evaluate(() => document.fonts.ready)
     await settleViewport(page)
 
-    for (const selector of ['.viewport', '.spoken-line', '.listen-foot']) {
+    for (const selector of ['.viewport', '.spoken-line', last]) {
       const box = await page.locator(selector).boundingBox()
       expect(box, selector).not.toBeNull()
       expect(box!.y + box!.height, selector).toBeLessThanOrEqual(height)
@@ -297,9 +301,9 @@ test('the cadence dial is a real control with a hint a screen reader can reach',
 })
 
 /**
- * Asserted against the tree rather than the buttons. The first version of this
- * demo let the narrator look before its objects had been placed, so the same
- * page gave four areas on one load and nine on the next.
+ * Asserted against the tree rather than the buttons. The narrator can look
+ * before React has described anything. When that fixed the grid at no size, the
+ * same page gave four areas on one load and nine on the next.
  */
 test('the split control changes how many areas are in the tree', async ({ page }) => {
   await page.goto('/')
@@ -309,8 +313,32 @@ test('the split control changes how many areas are in the tree', async ({ page }
   await expect.poll(async () => (await areas()).length).toBe(9)
   expect(new Set(await areas()).size).toBe(9)
 
+  await page.getByRole('button', { name: 'Four areas' }).click()
+  await expect.poll(areas).toEqual([
+    'The north-west of the scene',
+    'The south-west of the scene',
+    'The north-east of the scene',
+    'The south-east of the scene',
+  ])
+
   await page.getByRole('button', { name: 'One area' }).click()
   await expect.poll(areas).toEqual(['The scene'])
+})
+
+/** "1 van, mostly moving" was on this page. One of anything is not mostly. */
+test('the live sentences only say "mostly" of some but not all', async ({ page }) => {
+  await page.goto('/')
+  await needsScene(page)
+  await areasReady(page)
+
+  for (const choice of ['Nine areas', 'Four areas']) {
+    await page.getByRole('button', { name: choice }).click()
+    for (let look = 0; look < 5; look++) {
+      const lines = await page.locator('.viewport canvas [data-narrator-region] p').allTextContents()
+      for (const line of lines) expect(line).not.toMatch(/^[12] vans?, mostly/)
+      await page.waitForTimeout(400)
+    }
+  }
 })
 
 /** The right-hand column claims to be what the library wrote, so it is checked
@@ -332,7 +360,7 @@ test('the comparison answers from the tree, not from a script', async ({ page })
 test('hiding the scene covers the picture and leaves the tree alone', async ({ page }) => {
   await page.goto('/')
   await needsScene(page)
-  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+  await areasReady(page)
   const before = await headings(page)
 
   await page.getByRole('button', { name: 'Hide the scene' }).click()
@@ -348,7 +376,7 @@ test('exploring by keyboard shows a sighted user where they are, until they leav
 }) => {
   await page.goto('/')
   await needsScene(page)
-  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+  await areasReady(page)
 
   await page.getByRole('button', { name: 'Explore by keyboard' }).click()
   await expect(page.locator('.viewport-focused')).toBeVisible()
@@ -402,7 +430,7 @@ test.describe('Hear it', () => {
 
   test('shows the sentence it is reading', async ({ page }) => {
     await needsScene(page)
-    await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+    await areasReady(page)
     await page.getByRole('button', { name: 'Hear it', exact: true }).click()
     await expect(page.locator('.listen-label')).toHaveText('Reading aloud')
     await expect(page.locator('.listen-area')).toHaveText('The north-west of the scene')
@@ -416,7 +444,7 @@ test.describe('Hear it', () => {
   ] as const) {
     test(`stops on ${how}`, async ({ page }) => {
       await needsScene(page)
-      await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+      await areasReady(page)
       await page.getByRole('button', { name: 'Hear it', exact: true }).click()
       await expect.poll(() => speaking(page)).toBe(1)
 
@@ -451,7 +479,7 @@ test('a browser with no voice says so instead of offering a dead button', async 
 test('no live region outside the canvas repeats what the library says', async ({ page }) => {
   await page.goto('/')
   await needsScene(page)
-  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+  await areasReady(page)
 
   const live = await page.evaluate(() =>
     [...document.querySelectorAll('[aria-live], [role="status"], [role="alert"], [role="log"]')]
@@ -468,7 +496,7 @@ test('reduced motion starts the scene paused and says why', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   await expect(page.locator('.control-note')).toContainText('asks for less motion')
   // Paused is not silent: the sentences describe the scene standing still.
-  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+  await areasReady(page)
 })
 
 /** Every measured claim on this page has to survive the scene not running,
@@ -642,6 +670,11 @@ async function needsScene(page: Page) {
 
 /** The headings the library has put inside the canvas. */
 const headings = (page: Page) => page.locator('.viewport canvas :is(h2, h3)').allTextContents()
+
+/** Until an area is in the tree. The scene's own title is there first, and the
+ *  development server mounts it twice, so counting headings is not enough. */
+const areasReady = (page: Page) =>
+  expect(page.locator('.viewport canvas h3').first()).toBeAttached({ timeout: 10_000 })
 
 async function fakeSpeech(page: Page) {
   await page.addInitScript(() => {

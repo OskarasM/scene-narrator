@@ -31,9 +31,8 @@ export function Stage() {
         <div className="line-body">
           <h1 id="scene-title">A screen reader can hear this scene move</h1>
           <p className="lede">
-            scene-narrator is a free code library that describes a moving 3D scene in plain
-            sentences, so blind visitors can follow it with the software that reads their screen
-            aloud.
+            A free code library that turns a moving 3D scene into plain sentences, for the software
+            that reads screens aloud to blind visitors.
           </p>
 
           <div className="stage-grid">
