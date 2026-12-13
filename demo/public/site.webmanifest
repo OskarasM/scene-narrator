@@ -1,7 +1,7 @@
 {
   "name": "scene-narrator",
   "short_name": "narrator",
-  "description": "An accessibility layer for moving 3D scenes. Words, not coordinates.",
+  "description": "Plain sentences for moving 3D scenes, so a screen reader can follow them.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#faf8f4",

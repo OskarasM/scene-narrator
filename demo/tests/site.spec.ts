@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { FRAME_TIMES, RECORDED_AREAS } from '../src/site'
 
 /**
  * The accessibility floor, asserted rather than claimed.
@@ -12,7 +14,7 @@ import { expect, test, type Page } from '@playwright/test'
  * what a work laptop with hardware acceleration switched off looks like.
  */
 
-const SECTIONS = ['scene', 'silence', 'transcript', 'cost', 'nvda', 'use', 'limits'] as const
+const SECTIONS = ['scene', 'silence', 'cost', 'nvda', 'use', 'limits', 'author'] as const
 
 test('@smoke the page loads and every section is present', async ({ page }) => {
   const errors: string[] = []
@@ -42,7 +44,7 @@ test('the scene renders, or says why it cannot', async ({ page }) => {
   await settleViewport(page)
 
   const canvas = page.locator('.viewport canvas')
-  const refused = page.getByRole('heading', { name: /will not give up a WebGL context/i })
+  const refused = page.getByRole('heading', { name: /cannot draw the 3D scene/i })
 
   if (await canvas.count()) {
     await expect(canvas).toBeVisible()
@@ -60,6 +62,11 @@ test('has no serious WCAG 2 A or AA violations', async ({ page, browserName }) =
   test.skip(browserName !== 'chromium', 'The full accessibility scan runs in Chromium.')
 
   await page.goto('/')
+  await settleViewport(page)
+  // Folded content is still content, and axe does not look inside a closed one.
+  await page.evaluate(() =>
+    document.querySelectorAll('details').forEach((node) => (node.open = true)),
+  )
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   const blocking = results.violations.filter(
     (violation) => violation.impact === 'serious' || violation.impact === 'critical',
@@ -156,11 +163,14 @@ test('pinch zoom is not blocked', async ({ page }) => {
   expect(viewport).not.toMatch(/maximum-scale/)
 })
 
-for (const width of [375, 768, 1024, 1440]) {
+for (const width of [375, 390, 768, 1024, 1440]) {
   test(`nothing overflows the page horizontally at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(() =>
+      document.querySelectorAll('details').forEach((node) => (node.open = true)),
+    )
 
     const { scrollWidth, clientWidth } = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
@@ -176,7 +186,7 @@ test('every interactive target clears 44px at 375px', async ({ page }) => {
 
   const small = await page.evaluate(() => {
     const bad: string[] = []
-    for (const el of document.querySelectorAll('button, a[href], input, [role="button"]')) {
+    for (const el of document.querySelectorAll('button, a[href], input, summary, [role="button"]')) {
       const rect = el.getBoundingClientRect()
       // Skip anything not rendered, and the skip link, which is off screen
       // until it takes focus.
@@ -213,12 +223,48 @@ test('the transcript rail lines up across every section', async ({ page }) => {
   expect(new Set(edges).size, `rail edges disagree: ${edges.join(', ')}`).toBe(1)
 })
 
+/** Smaller than this and somebody is squinting at an accessibility project. */
+test('no text on the page is smaller than 13px', async ({ page }) => {
+  await page.goto('/')
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('body *')]
+      .filter((node) => !node.closest('canvas, script, style, title'))
+      .filter((node) => [...node.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim()))
+      .filter((node) => parseFloat(getComputedStyle(node).fontSize) < 13)
+      .map((node) => `${node.tagName}.${node.className}`),
+  )
+  expect(small).toEqual([])
+})
+
+/** The scene, its sentence and the way to hear it have to be seen together, or
+ *  nobody connects one with the other. Checked at a small laptop and a phone. */
+for (const [width, height] of [
+  [1366, 768],
+  [390, 844],
+] as const) {
+  test(`the scene, its sentence and Hear it share the first screen at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.evaluate(() => document.fonts.ready)
+    await settleViewport(page)
+
+    for (const selector of ['.viewport', '.spoken-line', '.listen-foot']) {
+      const box = await page.locator(selector).boundingBox()
+      expect(box, selector).not.toBeNull()
+      expect(box!.y + box!.height, selector).toBeLessThanOrEqual(height)
+    }
+  })
+}
+
 /** The three scenes are the argument. A picker that silently keeps showing the
  *  first one would leave two thirds of it unmade. */
 test('the scene picker offers three scenes and switching changes the narrator', async ({
   page,
 }) => {
   await page.goto('/')
+  await needsScene(page)
 
   const tabs = page.locator('.scene-tab')
   await expect(tabs).toHaveCount(3)
@@ -228,22 +274,201 @@ test('the scene picker offers three scenes and switching changes the narrator', 
   await configurator.click()
   await expect(configurator).toHaveAttribute('aria-pressed', 'true')
 
-  // The configurator names its own regions, so there is no grid to size and
-  // the region dial has nothing to do.
-  await expect(page.locator('#regions')).toBeDisabled()
+  // Each one says why it is worth trying.
+  await expect(tabs.locator('.scene-tab-reason')).toHaveCount(3)
 
-  await expect(page.locator('.transcript-head')).toContainText('Task lamp configurator')
+  // The configurator names its own areas, so there is nothing to split.
+  await expect(page.getByRole('button', { name: 'Nine areas' })).toBeDisabled()
+
+  await expect.poll(() => headings(page)).toContain('Task lamp configurator')
 })
 
 test('the cadence dial is a real control with a hint a screen reader can reach', async ({
   page,
 }) => {
   await page.goto('/')
+  await needsScene(page)
 
   const cadence = page.locator('#cadence')
   await expect(cadence).toHaveAttribute('aria-describedby', 'cadence-hint')
   await expect(page.locator('#cadence-hint')).toBeVisible()
   await expect(page.locator('output[for="cadence"]')).toContainText('250ms')
+  await expect(page.locator('#cadence-hint')).toContainText('4 times a second')
+})
+
+/**
+ * Asserted against the tree rather than the buttons. The first version of this
+ * demo let the narrator look before its objects had been placed, so the same
+ * page gave four areas on one load and nine on the next.
+ */
+test('the split control changes how many areas are in the tree', async ({ page }) => {
+  await page.goto('/')
+  await needsScene(page)
+
+  const areas = () => page.locator('.viewport canvas h3').allTextContents()
+  await expect.poll(async () => (await areas()).length).toBe(9)
+  expect(new Set(await areas()).size).toBe(9)
+
+  await page.getByRole('button', { name: 'One area' }).click()
+  await expect.poll(areas).toEqual(['The scene'])
+})
+
+/** The right-hand column claims to be what the library wrote, so it is checked
+ *  against the tree and not against itself. */
+test('the comparison answers from the tree, not from a script', async ({ page }) => {
+  await page.goto('/')
+  await needsScene(page)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.waitForTimeout(1000)
+
+  const first = page.locator('.viewport canvas [data-narrator-region]').first()
+  const heading = await first.locator('h3').textContent()
+  const summary = await first.locator('p').textContent()
+  await expect(page.locator('.compare .is-with').nth(1)).toContainText(`${heading}: ${summary}`)
+  await expect(page.locator('.compare .is-without')).toHaveCount(4)
+})
+
+/** Hiding the picture must not hide the words, or it would be testing nothing. */
+test('hiding the scene covers the picture and leaves the tree alone', async ({ page }) => {
+  await page.goto('/')
+  await needsScene(page)
+  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+  const before = await headings(page)
+
+  await page.getByRole('button', { name: 'Hide the scene' }).click()
+  await expect(page.locator('.viewport-cover')).toBeVisible()
+  expect(await headings(page)).toEqual(before)
+
+  await page.getByRole('button', { name: 'Show the scene' }).click()
+  await expect(page.locator('.viewport-cover')).toHaveCount(0)
+})
+
+test('exploring by keyboard shows a sighted user where they are, until they leave', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await needsScene(page)
+  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+
+  await page.getByRole('button', { name: 'Explore by keyboard' }).click()
+  await expect(page.locator('.viewport-focused')).toBeVisible()
+  await expect(page.locator('.listen-area')).toHaveText('The north-west of the scene')
+  await page.waitForTimeout(600)
+  await expect(page.locator('.viewport'), 'the scene scrolled away').toBeInViewport({ ratio: 1 })
+
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.viewport-items li').first()).toContainText('van')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.viewport-items')).toHaveCount(0)
+
+  // The ring has to go when focus does, and come back when it comes back, even
+  // to the same area.
+  await page.locator('#cadence').focus()
+  await expect(page.locator('.viewport-focused')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Explore by keyboard' }).click()
+  await expect(page.locator('.viewport-focused')).toBeVisible()
+})
+
+/**
+ * The browser voice, against a stand-in that records what it was asked to say.
+ *
+ * CI has no voices installed, and what matters here is not how it sounds: it is
+ * that it is silent until asked, says what the library wrote, never queues a
+ * second sentence behind the first, and stops everywhere it promises to.
+ */
+test.describe('Hear it', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeSpeech(page)
+    await page.goto('/')
+  })
+
+  const spoken = (page: Page) =>
+    page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)
+  const speaking = (page: Page) =>
+    page.evaluate(() => (window as unknown as { active: number }).active)
+
+  test('is silent until asked, then reads the sentences one at a time', async ({ page }) => {
+    await needsScene(page)
+    await page.waitForTimeout(1500)
+    expect(await spoken(page)).toEqual([])
+
+    await page.getByRole('button', { name: 'Hear it', exact: true }).click()
+    await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(2)
+    expect((await spoken(page))[0]).toMatch(/^The north-west of the scene\. \d+ vans?, /)
+
+    const most = await page.evaluate(() => (window as unknown as { most: number }).most)
+    expect(most, 'two sentences were in the air at once').toBe(1)
+  })
+
+  test('shows the sentence it is reading', async ({ page }) => {
+    await needsScene(page)
+    await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+    await page.getByRole('button', { name: 'Hear it', exact: true }).click()
+    await expect(page.locator('.listen-label')).toHaveText('Reading aloud')
+    await expect(page.locator('.listen-area')).toHaveText('The north-west of the scene')
+  })
+
+  for (const [how, stop] of [
+    ['its own button', (page: Page) => page.getByRole('button', { name: 'Stop the voice' }).click()],
+    ['Escape', (page: Page) => page.keyboard.press('Escape')],
+    ['focus entering the scene', (page: Page) => page.locator('.enter-scene').click()],
+    ['scrolling away', (page: Page) => page.locator('#limits').scrollIntoViewIfNeeded()],
+  ] as const) {
+    test(`stops on ${how}`, async ({ page }) => {
+      await needsScene(page)
+      await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+      await page.getByRole('button', { name: 'Hear it', exact: true }).click()
+      await expect.poll(() => speaking(page)).toBe(1)
+
+      await stop(page)
+      await expect(page.getByRole('button', { name: 'Hear it', exact: true })).toBeVisible()
+      expect(await speaking(page)).toBe(0)
+      const said = (await spoken(page)).length
+      await page.waitForTimeout(1200)
+      expect((await spoken(page)).length).toBe(said)
+    })
+  }
+
+  test('says it is not a screen reader, where a screen reader will find it', async ({ page }) => {
+    const button = page.getByRole('button', { name: 'Hear it', exact: true })
+    await expect(button).toHaveAttribute('aria-describedby', 'hear-note')
+    await expect(page.locator('#hear-note')).toContainText('not a screen reader')
+  })
+})
+
+test('a browser with no voice says so instead of offering a dead button', async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).speechSynthesis
+    delete (Window.prototype as unknown as Record<string, unknown>).speechSynthesis
+  })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Hear it', exact: true })).toHaveCount(0)
+  await expect(page.locator('.listen-foot')).toContainText('no built-in voice')
+})
+
+/** The page must not talk over the thing it demonstrates. The library's own live
+ *  region is inside the canvas; nothing outside it may repeat those sentences. */
+test('no live region outside the canvas repeats what the library says', async ({ page }) => {
+  await page.goto('/')
+  await needsScene(page)
+  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
+
+  const live = await page.evaluate(() =>
+    [...document.querySelectorAll('[aria-live], [role="status"], [role="alert"], [role="log"]')]
+      .filter((node) => !node.closest('canvas'))
+      .map((node) => node.className),
+  )
+  expect(live).toEqual([])
+})
+
+test('reduced motion starts the scene paused and says why', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await needsScene(page)
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  await expect(page.locator('.control-note')).toContainText('asks for less motion')
+  // Paused is not silent: the sentences describe the scene standing still.
+  await expect.poll(async () => (await headings(page)).length).toBeGreaterThan(1)
 })
 
 /** Every measured claim on this page has to survive the scene not running,
@@ -253,22 +478,87 @@ test('the recorded measurements are on the page whether or not the scene runs', 
 }) => {
   await page.goto('/')
 
-  const tables = page.locator('#cost .data-table')
-  await expect(tables).toHaveCount(3)
-  await expect(page.locator('#cost')).toContainText('4,000')
+  await expect(page.locator('#cost .bars')).toContainText('40.6 ms')
+  await expect(page.locator('#cost .bars')).toContainText('1.2 ms')
+  await expect(page.locator('#cost .data-table')).toHaveCount(1)
   await expect(page.locator('#cost')).toContainText('bench/partition.mjs')
 
-  await expect(page.locator('#nvda pre')).toHaveCount(2)
-  await expect(page.locator('#nvda .verdict.is-unverified').first()).toBeVisible()
+  await expect(page.locator('#nvda pre')).toHaveCount(3)
+  await expect(page.locator('#nvda')).toContainText('VoiceOver and JAWS are still untested')
+  await expect(page.locator('#nvda .verdict.is-untested')).toHaveCount(3)
 })
 
-test('the page ends on a call to action', async ({ page }) => {
+/**
+ * The published numbers against the file they came from.
+ *
+ * This page once showed arm D, a different experiment, in the column headed
+ * with this library's name. Every figure was real and the table was wrong, and
+ * nothing that read the page could have noticed.
+ */
+test('the frame times match the committed results file', () => {
+  const { runs } = JSON.parse(readFileSync(`../${FRAME_TIMES.file}`, 'utf8')) as {
+    runs: {
+      browser: string
+      forcedAccessibility: boolean
+      arm: string
+      n: number
+      frameTimeMs: { p95: number; p99: number }
+    }[]
+  }
+  const mean = (arm: string, n: number, key: 'p95' | 'p99') => {
+    const cell = runs.filter(
+      (run) =>
+        run.browser === 'chromium' && run.forcedAccessibility && run.arm === arm && run.n === n,
+    )
+    expect(cell.length, `${arm} at ${n}`).toBe(3)
+    const total = cell.reduce((sum, run) => sum + run.frameTimeMs[key], 0)
+    return Math.round((total / cell.length) * 10) / 10
+  }
+
+  for (const row of FRAME_TIMES.rows) {
+    for (const [arm, shown] of [
+      ['A', row.bare],
+      ['B', row.mirror],
+      ['E', row.narrator],
+    ] as const) {
+      expect([mean(arm, row.n, 'p95'), mean(arm, row.n, 'p99')], `${arm} at ${row.n}`).toEqual([
+        ...shown,
+      ])
+    }
+  }
+})
+
+test('every NVDA line on the page is in the committed recording', async ({ page }) => {
+  const { transcripts } = JSON.parse(
+    readFileSync('../bench/results/nvda-demo.json', 'utf8'),
+  ) as { transcripts: Record<string, string[]> }
+  const recorded = Object.values(transcripts).flat()
+
   await page.goto('/')
-  const cta = page.locator('.cta')
-  await expect(cta.getByRole('heading', { level: 2 })).toBeVisible()
-  await expect(cta.getByRole('link', { name: /read the full guide/i })).toHaveAttribute(
+  const shown = (await page.locator('#nvda pre').allTextContents()).flatMap((t) => t.split('\n'))
+  expect(shown.length).toBeGreaterThan(10)
+  for (const line of [...shown, ...RECORDED_AREAS.map((area) => area.text)]) {
+    expect(recorded, line).toContain(line)
+  }
+})
+
+test('the page ends by saying who built it and how to reach them', async ({ page }) => {
+  await page.goto('/')
+  const author = page.locator('#author')
+  await expect(author.getByRole('heading', { level: 2 })).toHaveText(
+    'Built by Oskaras Margevicius',
+  )
+  await expect(author.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
     'href',
-    /github\.com/,
+    'https://www.linkedin.com/in/oskaras-margevicius/',
+  )
+  await expect(author.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/OskarasM',
+  )
+  await expect(author.getByRole('link', { name: /read the full guide/i })).toHaveAttribute(
+    'href',
+    /GUIDE\.md/,
   )
 })
 
@@ -301,9 +591,16 @@ test('the page still holds its layout when WebGL is refused', async ({ page }) =
   await page.evaluate(() => document.fonts.ready)
 
   await expect(
-    page.getByRole('heading', { name: /will not give up a WebGL context/i }),
+    page.getByRole('heading', { name: /cannot draw the 3D scene/i }),
   ).toBeVisible()
   await expect(page.locator('.viewport canvas')).toHaveCount(0)
+
+  // Recorded sentences, labelled as recorded, and no controls for a scene that
+  // is not there.
+  await expect(page.locator('.listen-label')).toHaveText('Recorded from the delivery yard')
+  await expect(page.locator('.spoken-line')).toHaveText(RECORDED_AREAS[0].text)
+  await expect(page.locator('#silence')).toContainText('recorded from the delivery yard')
+  await expect(page.locator('.scene-tab')).toHaveCount(0)
 
   const edges = await page.evaluate(() =>
     [...document.querySelectorAll('.stamp')].map((node) =>
@@ -334,6 +631,63 @@ async function settleViewport(page: Page) {
     .waitFor({ state: 'attached', timeout: 15_000 })
 }
 
+/** Skips where the browser has no WebGL, after giving the scene time to land. */
+async function needsScene(page: Page) {
+  await settleViewport(page)
+  test.skip(
+    (await page.locator('.viewport canvas').count()) === 0,
+    'No WebGL context in this browser.',
+  )
+}
+
+/** The headings the library has put inside the canvas. */
+const headings = (page: Page) => page.locator('.viewport canvas :is(h2, h3)').allTextContents()
+
+async function fakeSpeech(page: Page) {
+  await page.addInitScript(() => {
+    const log = { spoken: [] as string[], active: 0, most: 0 }
+    let current: { timer: ReturnType<typeof setTimeout>; utterance: Utterance } | null = null
+    class Utterance {
+      onstart?: () => void
+      onend?: () => void
+      onerror?: () => void
+      lang = ''
+      voice = null
+      constructor(public text: string) {}
+    }
+    const synth = {
+      getVoices: () => [],
+      resume() {},
+      cancel() {
+        if (!current) return
+        clearTimeout(current.timer)
+        const { utterance } = current
+        current = null
+        log.active = 0
+        // Real engines report a cancelled utterance, late. The page has to cope.
+        setTimeout(() => utterance.onerror?.(), 0)
+      },
+      speak(utterance: Utterance) {
+        log.spoken.push(utterance.text)
+        log.active++
+        log.most = Math.max(log.most, log.active)
+        setTimeout(() => utterance.onstart?.(), 10)
+        const timer = setTimeout(() => {
+          current = null
+          log.active--
+          utterance.onend?.()
+        }, 700)
+        current = { timer, utterance }
+      },
+    }
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true })
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance })
+    for (const key of Object.keys(log) as (keyof typeof log)[]) {
+      Object.defineProperty(window, key, { get: () => log[key] })
+    }
+  })
+}
+
 async function refuseWebgl(page: Page) {
   await page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext
@@ -359,9 +713,7 @@ async function refuseWebgl(page: Page) {
 test('the narrator puts real headings and sentences inside the canvas', async ({ page }) => {
   await page.goto('/')
 
-  await settleViewport(page)
-  const canvas = page.locator('.viewport canvas')
-  test.skip((await canvas.count()) === 0, 'No WebGL context in this browser.')
+  await needsScene(page)
 
   // Two cadences, so the first evaluation has certainly happened.
   await page.waitForTimeout(1200)
@@ -380,6 +732,6 @@ test('the narrator puts real headings and sentences inside the canvas', async ({
   expect(tree!.live, 'no live region for announcements').toBe(true)
 
   // And the same sentences reach the page, which is what the transcript claims.
-  await expect(page.locator('.spoken-line')).not.toHaveText(/Nothing yet/)
+  await expect(page.locator('.spoken-line')).not.toHaveText(/arrives in a moment/)
   await expect(page.locator('.transcript-body li').first()).toBeVisible()
 })

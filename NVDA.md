@@ -13,19 +13,20 @@ untested. That is stated as a limit wherever it is relevant and never softened i
 work".
 
 **Recorded against the demo as it stood on the date below, and the page around the scene
-has been rewritten since.** The transcripts cover the scene itself, which is this library's
-own output and has not changed: the region, its areas, their headings, their summaries and
-the live region are all still exactly what is quoted here. What has changed is the page
-those lines sat in. The old demo had one h1 reading "scene-narrator demo" and three
-paragraphs of instructions; the current one is a full site with a header, a navigation bar
-and eight sections, so the lines below that quote page furniture are not what a reader hears
-today.
+has been rewritten since.** The transcripts cover the scene itself: the region, its areas,
+their headings, their summaries and the live region. The wording is still what the library
+writes, and the number of areas is not. These sessions caught the yard split into its four
+corners; the demo now always splits it into nine, so a new recording would list more of
+them. The page those lines sat in has changed as well. The old demo had
+one h1 reading "scene-narrator demo" and three paragraphs of instructions; the current one is
+a full site with a header, a navigation bar and several sections, so the lines below that
+quote page furniture are not what a reader hears today.
 
 Re-recording needs Windows, an NVDA installation and an unattended machine that nothing else
 is going to steal focus from, which is the same reason this suite is not in CI. Until that
 run happens, this file is labelled as covering the previous page rather than quietly left to
-imply otherwise. The parts that matter, and the parts every claim in the README rests on,
-are the scene lines, and those are current.
+imply otherwise. The parts every claim in the README rests on are the scene lines: a named
+region, real headings, a summary under each, and announcements.
 
 ## Environment
 

@@ -1,10 +1,8 @@
 import { SiteFooter, SiteHeader } from './chrome'
 import { LiveProvider } from './live'
-import { Strip } from './ui/Line'
-import { CtaBand } from './ui/Cta'
+import { Author } from './ui/Cta'
 import { Stage } from './sections/Stage'
 import { Silence } from './sections/Silence'
-import { Transcript } from './sections/Transcript'
 import { Cost } from './sections/Cost'
 import { Nvda } from './sections/Nvda'
 import { Use } from './sections/Use'
@@ -14,12 +12,10 @@ import { BRAND, NAV, REPO_URL, SIBLING_SITES } from './site'
 /**
  * The page, in the order somebody meets it.
  *
- * The scene is first and the explanation follows, because the argument this
- * library makes is one you have to hear before you will care how it works.
- * Everything after the scene reads perfectly well with no WebGL context at
- * all: the two sections that make measured claims quote committed recordings,
- * so an employer opening this on a machine with hardware acceleration off
- * still sees the whole case.
+ * Try it, see what it replaces, then the proof: speed, a real screen reader,
+ * the code, and what it cannot do. Each section opens with the takeaway in
+ * plain words and folds the working away. Everything after the scene reads
+ * perfectly well with no WebGL context at all.
  */
 export default function App() {
   return (
@@ -29,18 +25,16 @@ export default function App() {
       <main id="main">
         <Stage />
         <Silence />
-        <Strip>Words, not coordinates.</Strip>
-        <Transcript />
         <Cost />
         <Nvda />
         <Use />
         <Limits />
-        <CtaBand />
+        <Author />
       </main>
 
       <SiteFooter
         name={BRAND}
-        blurb="An accessibility layer for moving 3D scenes. MIT licensed."
+        blurb="Plain sentences for moving 3D scenes. MIT licensed."
         links={SIBLING_SITES}
       />
     </LiveProvider>

@@ -1,80 +1,32 @@
 /**
- * The instrument strip under the scene.
+ * The controls, in everyday words with the technical name second.
  *
- * Every control here changes something the library was given as an option, so
- * the page is not demonstrating a demo mode: it is demonstrating the same four
- * arguments an application passes to createNarrator. Cadence and region count
- * are construction options rather than settings, so changing either rebuilds
- * the narrator and restarts the measurement, which the strip says out loud
- * rather than leaving somebody to notice the graph jumped.
+ * Everything here that changes the narrator is an option an application passes
+ * to createNarrator, so none of it is a demo mode. The three that matter to
+ * somebody meeting this for the first time sit directly under the scene; the
+ * two settings sit below the scene picker, each saying what it changes.
  */
 
 import { useEffect, useState } from 'react'
-import { TabPicker } from './chrome'
 import { useLive } from './live'
-import { SCENES, sceneById, type SceneId } from './scenes/meta'
+import { AREA_CHOICES, SCENES, sceneById } from './scenes/meta'
 
-export function Controls() {
-  const {
-    sceneId,
-    setSceneId,
-    cadence,
-    setCadence,
-    regionTarget,
-    setRegionTarget,
-    running,
-    setRunning,
-    reducedMotion,
-    focusScene,
-  } = useLive()
-
-  const scene = sceneById(sceneId)
-  const authorRegions = scene.regionSource === 'author'
+export function SceneButtons() {
+  const { running, setRunning, reducedMotion, focusScene, focused, sceneHidden, setSceneHidden } =
+    useLive()
 
   return (
-    <div className="controls">
-      <TabPicker<SceneId>
-        legend="Choose a scene"
-        tabs={SCENES.map((s) => ({ id: s.id, index: String(s.objects), title: s.title }))}
-        selected={sceneId}
-        onSelect={setSceneId}
-        className="scene-picker"
-        tabClassName="scene-tab"
-      />
-
-      <div className="dials">
-        <Dial
-          id="cadence"
-          label="Cadence"
-          unit="ms"
-          value={cadence}
-          min={100}
-          max={1000}
-          step={50}
-          onCommit={setCadence}
-          hint="Minimum time between evaluations."
-        />
-        <Dial
-          id="regions"
-          label="Regions"
-          unit=""
-          value={regionTarget}
-          min={2}
-          max={16}
-          step={1}
-          onCommit={setRegionTarget}
-          disabled={authorRegions}
-          hint={
-            authorRegions
-              ? 'This scene names its own regions, so there is no grid to size.'
-              : 'Target number of areas. Empty ones are dropped, so it is a target.'
-          }
-        />
-      </div>
-
+    <div className="scene-actions">
       <div className="control-buttons">
         <button className="button button-quiet" type="button" onClick={() => setRunning(!running)}>
-          {running ? 'Pause the scene' : 'Play the scene'}
+          {running ? 'Pause' : 'Play'}
+        </button>
+        <button
+          className="button button-quiet"
+          type="button"
+          onClick={() => setSceneHidden(!sceneHidden)}
+        >
+          {sceneHidden ? 'Show the scene' : 'Hide the scene'}
         </button>
         {/*
           Why this button exists.
@@ -82,31 +34,86 @@ export function Controls() {
           Loading this page by typing its address leaves keyboard focus in the
           browser's own toolbar, not in the document. The first few Tab presses
           then move through browser chrome and never reach the page, so the
-          scene appears unreachable. That is not a screen reader problem and it
-          is not a library problem, it is what happens to anybody who visits a
-          page by typing its URL, and a demo that cannot survive it demonstrates
-          nothing. This uses the same public call an application would:
-          narrator.focusRegion(id).
+          scene appears unreachable. This uses the same public call an
+          application would: narrator.focusRegion(id).
+
+          The enter-scene class is a contract, not styling: bench/demo-check.mjs
+          clicks this button by that name to prove the path works in a real
+          browser.
         */}
-        {/* The enter-scene class is a contract, not styling: bench/demo-check.mjs
-            clicks this button by that name to prove the path works in a real
-            browser. Renaming it silently would leave that check green while it
-            tested nothing. */}
-        <button
-          className="button button-accent enter-scene"
-          type="button"
-          onClick={focusScene}
-        >
-          Put focus in the scene
+        <button className="button button-quiet enter-scene" type="button" onClick={focusScene}>
+          Explore by keyboard
         </button>
       </div>
+      <p className="control-note">
+        {focused
+          ? 'You are in the scene. Arrow keys change area, Enter lists what is in it, Escape closes the list, Tab leaves.'
+          : reducedMotion && !running
+            ? 'Paused, because your device asks for less motion. Press Play to start it.'
+            : sceneHidden
+              ? 'Read or listen for a while, picture the scene, then show it and compare.'
+              : 'Hide the scene and try to follow it by the words alone.'}
+      </p>
+    </div>
+  )
+}
 
-      {reducedMotion && !running ? (
-        <p className="control-note" role="status">
-          Started paused, because this browser asks for reduced motion. The numbers below are
-          readable either way.
+export function ScenePicker() {
+  const { sceneId, setSceneId } = useLive()
+
+  return (
+    <fieldset className="scene-picker">
+      <legend className="sr-only">Choose a scene</legend>
+      {SCENES.map((scene) => (
+        <button
+          key={scene.id}
+          className="scene-tab"
+          type="button"
+          aria-pressed={scene.id === sceneId}
+          onClick={() => setSceneId(scene.id)}
+        >
+          <span className="scene-tab-title">{scene.title}</span>
+          <span className="scene-tab-reason">{scene.reason}</span>
+        </button>
+      ))}
+    </fieldset>
+  )
+}
+
+export function Settings() {
+  const { sceneId, cadence, setCadence, regionTarget, setRegionTarget, snapshot } = useLive()
+  const authorRegions = sceneById(sceneId).regionSource === 'author'
+  const areas = snapshot?.regions.length ?? 0
+
+  return (
+    <div className="settings">
+      <CadenceDial value={cadence} onCommit={setCadence} />
+
+      <fieldset className="areas" disabled={authorRegions}>
+        <legend>
+          How the scene is split <span className="term">regions</span>
+        </legend>
+        <div className="areas-choices">
+          {AREA_CHOICES.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              className="area-choice"
+              aria-pressed={!authorRegions && choice === regionTarget}
+              onClick={() => setRegionTarget(choice)}
+            >
+              {choice === 1 ? 'One area' : 'Nine areas'}
+            </button>
+          ))}
+        </div>
+        <p className="setting-hint">
+          {authorRegions
+            ? `This scene comes with its own ${areas || 3} named areas, such as "The arm", so there is nothing to split.`
+            : regionTarget === 1
+              ? 'One sentence for the whole scene. Short to listen to, but it cannot say what is where.'
+              : 'One sentence for each part of the scene, so a listener can jump to the part they want.'}
         </p>
-      ) : null}
+      </fieldset>
     </div>
   )
 }
@@ -114,38 +121,14 @@ export function Controls() {
 /**
  * A range input that commits on a pause rather than on every pixel of a drag.
  *
- * Without this, dragging the cadence slider from 250 to 600 rebuilds the
- * narrator around thirty times, and each rebuild takes the user's focus out of
- * the accessibility tree with it. The visible value tracks the thumb; the
- * narrator hears the number the drag stopped on.
+ * Without this, dragging from 250 to 600 rebuilds the narrator around thirty
+ * times, and each rebuild takes the user's focus out of the accessibility tree
+ * with it. The visible value tracks the thumb; the narrator hears the number
+ * the drag stopped on.
  */
-function Dial({
-  id,
-  label,
-  unit,
-  value,
-  min,
-  max,
-  step,
-  onCommit,
-  hint,
-  disabled = false,
-}: {
-  id: string
-  label: string
-  unit: string
-  value: number
-  min: number
-  max: number
-  step: number
-  onCommit: (value: number) => void
-  hint: string
-  disabled?: boolean
-}) {
+function CadenceDial({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
   const [shown, setShown] = useState(value)
 
-  // Keeps the thumb honest when something else changes the value, such as
-  // switching to a scene that names its own regions.
   useEffect(() => setShown(value), [value])
 
   useEffect(() => {
@@ -154,28 +137,27 @@ function Dial({
     return () => clearTimeout(timer)
   }, [shown, value, onCommit])
 
-  const hintId = id + '-hint'
+  const perSecond = Math.round((1000 / shown) * 10) / 10
 
   return (
-    <div className={disabled ? 'dial is-disabled' : 'dial'}>
-      <label htmlFor={id}>{label}</label>
+    <div className="dial">
+      <label htmlFor="cadence">
+        Time between checks <span className="term">cadence</span>
+      </label>
+      <output htmlFor="cadence">{shown}ms</output>
       <input
-        id={id}
+        id="cadence"
         type="range"
-        min={min}
-        max={max}
-        step={step}
+        min={100}
+        max={1000}
+        step={50}
         value={shown}
-        disabled={disabled}
-        aria-describedby={hintId}
+        aria-describedby="cadence-hint"
         onChange={(event) => setShown(Number(event.target.value))}
       />
-      <output htmlFor={id}>
-        {shown}
-        {unit}
-      </output>
-      <p className="dial-hint" id={hintId}>
-        {hint}
+      <p className="setting-hint" id="cadence-hint">
+        It looks at the scene {perSecond === 1 ? 'once' : `${perSecond} times`} a second. A longer
+        gap means fewer new sentences; the scene moves the same.
       </p>
     </div>
   )

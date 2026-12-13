@@ -24,17 +24,22 @@ export interface SceneMeta {
   /** Described objects in this scene. Quoted on the page, so it has to be the
    *  real number rather than a round one. */
   objects: number
-  blurb: string
+  /** Why a visitor should try this one, in one line. It sits on the picker. */
+  reason: string
   /** Which half of the grouping API this scene exercises. The page says so,
    *  because "auto" being a fallback rather than the point is easy to miss. */
   regionSource: 'auto' | 'author'
   narrator: {
     label: string
     regions: 'auto' | RegionDefinition[]
-    autoRegions?: number
     units: string
   }
-  camera: { position: [number, number, number]; fov: number }
+  camera: {
+    position: [number, number, number]
+    /** What it looks at. */
+    target: [number, number, number]
+    fov: number
+  }
 }
 
 /* ---- The delivery yard ---- */
@@ -82,6 +87,20 @@ export const PARTICLE_COUNT = 4000
 export const FIELD_EXTENT = 60
 
 /**
+ * How finely the automatic grid splits a scene: the whole of it, or three rows
+ * of three.
+ *
+ * Those two are offered because they are the two the library names correctly.
+ * Its grid is square and its names are thirds of a compass, so two rows of two
+ * calls the south-east corner "the centre", and four rows of four gives several
+ * areas the same heading. Nine is also what the library's default of six
+ * rounds up to.
+ */
+export const AREA_CHOICES = [1, 9] as const
+export type AreaChoice = (typeof AREA_CHOICES)[number]
+export const DEFAULT_AREAS: AreaChoice = 9
+
+/**
  * Three scenes, one narrator, in the order they make the argument: the shape
  * the library was designed for, the shape an audit actually turns up, and the
  * shape that has no alternative at all.
@@ -91,31 +110,30 @@ export const SCENES: readonly SceneMeta[] = [
     id: 'yard',
     title: 'Delivery yard',
     objects: VAN_COUNT,
-    blurb:
-      'Twenty-four vans on a yard, nineteen of them moving. Continuous motion with real semantic structure to group by.',
+    reason: 'Try it to check the words against the picture: 24 vans, and the paler ones are parked.',
     regionSource: 'auto',
-    narrator: { label: 'Delivery yard', regions: 'auto', autoRegions: 6, units: 'metres' },
-    camera: { position: [0, 16, 26], fov: 55 },
+    narrator: { label: 'Delivery yard', regions: 'auto', units: 'metres' },
+    // Far enough back to see every corner, so a count in a sentence can be
+    // checked against the picture.
+    camera: { position: [0, 24, 44], target: [0, 0, 12], fov: 64 },
   },
   {
     id: 'configurator',
     title: 'Product configurator',
     objects: PARTS.length,
-    blurb:
-      'Six named parts, one of them selected, each reporting its finish. Small enough that speed is not the argument. The argument is whether you can tell what you have chosen.',
+    reason: 'Try it to see a product page say which part of a lamp is selected.',
     regionSource: 'author',
     narrator: { label: 'Task lamp configurator', regions: LAMP_REGIONS, units: 'metres' },
-    camera: { position: [4.2, 3.1, 4.6], fov: 45 },
+    camera: { position: [4.2, 3.1, 4.6], target: [0.5, 1.3, 0], fov: 45 },
   },
   {
     id: 'particles',
     title: 'Particle field',
     objects: PARTICLE_COUNT,
-    blurb:
-      'Four thousand described motes on one field. Eight times the object count at which the spike measured a per-object mirror crossing the frame budget, so the only question left is whether a summary can still say something true.',
+    reason: 'Try it to see 4,000 drifting specks summed up in a few sentences.',
     regionSource: 'auto',
-    narrator: { label: 'Particle field', regions: 'auto', autoRegions: 9, units: 'metres' },
-    camera: { position: [0, 46, 96], fov: 50 },
+    narrator: { label: 'Particle field', regions: 'auto', units: 'metres' },
+    camera: { position: [0, 46, 96], target: [0, 0, 0], fov: 50 },
   },
 ]
 
