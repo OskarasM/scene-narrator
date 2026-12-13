@@ -9,7 +9,9 @@
 
 import { useEffect, useState } from 'react'
 import { useLive } from './live'
-import { AREA_CHOICES, SCENES, sceneById } from './scenes/meta'
+import { AREA_CHOICES, SCENES, sceneById, type AreaChoice } from './scenes/meta'
+
+const AREA_LABELS: Record<AreaChoice, string> = { 1: 'One area', 4: 'Four areas', 9: 'Nine areas' }
 
 export function SceneButtons() {
   const { running, setRunning, reducedMotion, focusScene, focused, sceneHidden, setSceneHidden } =
@@ -102,7 +104,7 @@ export function Settings() {
               aria-pressed={!authorRegions && choice === regionTarget}
               onClick={() => setRegionTarget(choice)}
             >
-              {choice === 1 ? 'One area' : 'Nine areas'}
+              {AREA_LABELS[choice]}
             </button>
           ))}
         </div>

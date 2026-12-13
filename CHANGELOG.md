@@ -5,9 +5,25 @@ All notable changes are documented here.
 The demo under `demo/` is not part of the published package, so its changes are
 recorded but do not move the version.
 
-## Unreleased
+## 0.1.3 - 2026-12-13
 
-No change to the library. The demo site only.
+Three fixes to what the library says. Nothing in the API changed, but the sentences and
+some headings did, so a test that compares them word for word may need updating.
+
+### Fixed
+
+- Automatic areas no longer collapse into a corner for good when the first check runs
+  before anything has been described, or while every object is still at the origin. React
+  users met this on some page loads and not others.
+- Automatic areas have the right names at every grid size. A two by two grid called its
+  south-east corner "The centre of the scene", and grids above three by three gave
+  several areas the same name. The default, three by three, is unchanged.
+- "1 van, mostly moving" is now "1 van, moving". "Mostly" is only said of more than half
+  and not all. At half or fewer it says "some moving", or "1 moving" for a single object.
+
+## Demo site, not released
+
+Deployed from this repository and not part of the package.
 
 ### Added
 
@@ -27,9 +43,8 @@ No change to the library. The demo site only.
 - The frame time table headed "This library" showed arm D of the benchmark, a
   different experiment. It now shows arm E, and a test checks it against the file.
 - The NVDA version was given as 2024.4. The recording used 2026.1.1.
-- The yard came out as four areas on some loads and nine on others, because the
-  narrator could look before any van had been described.
-- The region control did nothing in the particle scene.
+- The region control did nothing in the particle scene. It offers one, four or nine
+  areas.
 
 ### Removed
 

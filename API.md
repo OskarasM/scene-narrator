@@ -161,7 +161,7 @@ real `<h2>`, or whatever `headingLevel` says, and `role="region"` is a supplemen
 the mechanism.
 
 **The digest decides when to write.** Each region keeps a cheap summary: member count,
-dominant state, quantised centroid, quantised bearing from the camera, quantised distance
+dominant state and how much of the region shares it, quantised centroid, quantised bearing from the camera, quantised distance
 band. The DOM is touched only when that summary changes. An object drifting three pixels is
 not an event, and the quantisation is what turns continuous motion into discrete meaning.
 

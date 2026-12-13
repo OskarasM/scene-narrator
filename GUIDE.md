@@ -336,12 +336,13 @@ Four moving parts.
 
 **Grouping.** Described objects are collected from the scene graph and partitioned, either
 into author-defined regions with world-space bounds, or automatically into a uniform grid
-over the two widest horizontal axes. Empty cells are dropped. Each region gets a heading that
+over the two widest horizontal axes. The grid is fixed the first time the described objects
+are found spread out, so names keep their meaning. Empty cells are dropped. Each region gets a heading that
 means something read on its own, "The north-west of the scene", rather than "Region 3-1",
 because a heading is read out of context and has to stand up alone.
 
 **The digest.** Each region keeps a small, entirely quantised summary: member count, dominant
-role, dominant state, bearing from the camera as one of eight sectors, and a distance band.
+role, dominant state and whether it holds for all, most or some of them, bearing from the camera as one of eight sectors, and a distance band.
 Continuous motion becomes a DOM write only when it crosses a quantisation boundary, which is
 close to the point at which a person would say something new about the scene.
 

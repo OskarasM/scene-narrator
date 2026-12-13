@@ -22,7 +22,7 @@ const LIMITS = [
   },
   {
     title: 'Automatic areas are a fallback',
-    body: 'Without named areas, the best it can offer is compass directions, and it only names those well for a three by three grid.',
+    body: 'Without named areas, the best it can offer is compass directions. It can say "the north-west", but not that the loading bay is there.',
   },
   {
     title: 'The grid does not grow',

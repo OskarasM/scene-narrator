@@ -33,6 +33,15 @@ export function boundsOf(members: Member[]): Bounds {
   return { min, max }
 }
 
+/**
+ * Whether the members are spread out at all in the horizontal plane the grid divides.
+ *
+ * @internal
+ */
+export function hasArea(bounds: Bounds): boolean {
+  return bounds.max.x > bounds.min.x || bounds.max.z > bounds.min.z
+}
+
 function contains(def: RegionDefinition, p: Point): boolean {
   return (
     p.x >= def.min.x &&
@@ -125,15 +134,28 @@ function clampIndex(value: number, divisions: number): number {
  */
 function gridHeading(ix: number, iz: number, divisions: number): string {
   if (divisions === 1) return 'The scene'
-  const westEast = thirds(ix, divisions, ['west', '', 'east'])
-  const northSouth = thirds(iz, divisions, ['north', '', 'south'])
-  const name = [northSouth, westEast].filter(Boolean).join('-')
-  return name ? `The ${name} of the scene` : 'The centre of the scene'
+  // Past five a side there are more rows than there are words for them, and a heading that
+  // two areas share is worse than one with numbers in it.
+  if (divisions > 5) {
+    return `Row ${iz + 1} from the north, column ${ix + 1} from the west of the scene`
+  }
+
+  const northSouth = side(iz, divisions, 'north', 'south')
+  const westEast = side(ix, divisions, 'west', 'east')
+  if (divisions <= 3) {
+    return `The ${[northSouth, westEast].filter(Boolean).join('-') || 'centre'} of the scene`
+  }
+  const heading = `The ${northSouth || 'centre'} of the scene`
+  return westEast ? `${heading}, ${westEast} side` : heading
 }
 
-function thirds(index: number, divisions: number, names: [string, string, string]): string {
-  const third = index / divisions
-  if (third < 1 / 3) return names[0]
-  if (third >= 2 / 3) return names[2]
-  return names[1]
+/**
+ * Which side of the middle a row or column is on, and whether it is the outermost of two.
+ * Empty for the middle one, which only an odd number of divisions has.
+ */
+function side(index: number, divisions: number, low: string, high: string): string {
+  const fromMiddle = index - (divisions - 1) / 2
+  if (fromMiddle === 0) return ''
+  const name = fromMiddle < 0 ? low : high
+  return Math.abs(fromMiddle) > 1 ? `far ${name}` : name
 }

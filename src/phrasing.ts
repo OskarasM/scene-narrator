@@ -122,6 +122,22 @@ export function joinList(items: string[]): string {
 }
 
 /**
+ * The state most of a region shares, and how far that goes.
+ *
+ * A listener cannot check the claim by looking, so "mostly" is only said when it is true of
+ * more than half and not of all. A digest built by hand carries no share. It keeps the
+ * wording this library has always used, except for a single object, which cannot be mostly
+ * anything.
+ */
+function statePhrase(digest: Digest): string {
+  const { dominantState: state, dominantStateShare: share, count } = digest
+  if (share === 'all' || count === 1) return state
+  if (share === 'some') return `some ${state}`
+  if (share === 'one') return `1 ${state}`
+  return `mostly ${state}`
+}
+
+/**
  * The sentence spoken for a region.
  *
  * Describes rather than enumerates: "5 vehicles, mostly moving, ahead and to your left,
@@ -146,7 +162,7 @@ export function summariseRegion(digest: Digest, options: PhrasingOptions): strin
     )
   }
 
-  if (digest.dominantState) parts.push(`mostly ${digest.dominantState}`)
+  if (digest.dominantState) parts.push(statePhrase(digest))
   parts.push(BEARINGS[digest.bearing])
   parts.push(distancePhrase(digest.distanceBand))
   if (digest.landmarks.length > 0) parts.push(`including ${joinList(digest.landmarks)}`)

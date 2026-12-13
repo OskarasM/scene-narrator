@@ -9,7 +9,8 @@ import {
   plural,
   summariseRegion,
 } from '../src/phrasing.js'
-import type { Digest } from '../src/types.js'
+import { computeDigest } from '../src/digest.js'
+import type { Digest, Member } from '../src/types.js'
 
 const AHEAD = { x: 0, y: 0, z: -1 }
 const EYE = { x: 0, y: 0, z: 0 }
@@ -133,6 +134,50 @@ describe('summariseRegion', () => {
   it('names the majority and counts the rest when contents are mixed', () => {
     const summary = summariseRegion(digest({ count: 7, dominantRoleCount: 5 }), options)
     expect(summary).toContain('7 objects, 5 vehicles and 2 others')
+  })
+
+  /** `inState` of `count` vans report "moving" and each of the rest something else. */
+  function vans(inState: number, count: number): string {
+    const members: Member[] = Array.from({ length: count }, (_, i) => ({
+      id: String(i),
+      descriptor: {
+        label: `Van ${i}`,
+        role: 'van',
+        state: () => (i < inState ? 'moving' : `state ${i}`),
+      },
+      position: { x: 0, y: 0, z: -10 },
+    }))
+    const region = { id: 'r', heading: 'Region', members }
+    return summariseRegion(computeDigest(region, EYE, AHEAD), options)
+  }
+
+  it('states it plainly when it is true of everything in the region', () => {
+    expect(vans(1, 1)).toBe('1 van, moving, ahead, nearby')
+    expect(vans(2, 2)).toBe('2 vans, moving, ahead, nearby')
+    expect(vans(6, 6)).toBe('6 vans, moving, ahead, nearby')
+  })
+
+  it('says "mostly" from just over half up to one short of all', () => {
+    expect(vans(3, 5)).toBe('5 vans, mostly moving, ahead, nearby')
+    expect(vans(5, 6)).toBe('6 vans, mostly moving, ahead, nearby')
+  })
+
+  it('does not say "mostly" of half or fewer', () => {
+    expect(vans(3, 6)).toBe('6 vans, some moving, ahead, nearby')
+    expect(vans(2, 5)).toBe('5 vans, some moving, ahead, nearby')
+    expect(vans(1, 2)).toBe('2 vans, 1 moving, ahead, nearby')
+  })
+
+  it('counts objects that report no state, so one of three is not "mostly"', () => {
+    const members: Member[] = [0, 1, 2].map((i) => ({
+      id: String(i),
+      descriptor: { label: `Part ${i}`, role: 'part', state: i === 0 ? () => 'selected' : undefined },
+      position: { x: 0, y: 0, z: -10 },
+    }))
+    const region = { id: 'r', heading: 'Region', members }
+    expect(summariseRegion(computeDigest(region, EYE, AHEAD), options)).toBe(
+      '3 parts, 1 selected, ahead, nearby',
+    )
   })
 
   it('omits state entirely when nothing reports one', () => {
