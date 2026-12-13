@@ -8,7 +8,7 @@
 [![npm](https://img.shields.io/npm/v/scene-narrator)](https://www.npmjs.com/package/scene-narrator)
 [![licence](https://img.shields.io/badge/licence-MIT-a4531c)](LICENSE)
 
-![A yard of moving vans, with the sentence the library is saying about them updating underneath](https://raw.githubusercontent.com/OskarasM/scene-narrator/main/.github/media/demo.gif)
+![A yard of moving vans, with the sentence the library is saying about them updating beside it](https://raw.githubusercontent.com/OskarasM/scene-narrator/main/.github/media/demo.gif)
 
 To a blind visitor, a 3D scene on a web page is silent: a screen reader finds a canvas and
 has nothing to say about it. scene-narrator describes the scene in plain sentences, such as
